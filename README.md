@@ -4,7 +4,7 @@ Envie PDFs e modelos da Assinafy para assinatura a partir de Pessoas, Empresas e
 
 ## Fluxo completo do documento
 
-1. **Conectar:** o administrador do servidor registra uma aplicação OAuth da Assinafy e configura o ID e o segredo do cliente no Twenty. Um membro adiciona a conexão, entra na Assinafy, escolhe o workspace e aprova as permissões. Como alternativa, o workspace pode configurar uma chave de API. Uma conexão compartilhada ou a chave de API mantém as atualizações em segundo plano.
+1. **Conectar:** o administrador do servidor registra uma aplicação OAuth da Assinafy e configura o ID e o segredo do cliente no Twenty. Um membro escolhe Assinafy pessoal para seu uso ou Assinafy compartilhada para o workspace, entra na Assinafy, escolhe o workspace e aprova as permissões. Como alternativa, o workspace pode configurar uma chave de API. Uma conexão compartilhada ou a chave de API mantém as atualizações em segundo plano.
 2. **Escolher:** abra uma Pessoa, Empresa ou Oportunidade e selecione Enviar para assinatura. Escolha um PDF anexado ao registro ou um modelo pronto no workspace conectado; preencha o nome, a mensagem, os campos do modelo e o prazo.
 3. **Definir os signatários:** use os contatos do CRM ou preencha os dados. Para cada pessoa, escolha E-mail, WhatsApp, Certificado digital ICP-Brasil A1/A3 ou Biometria facial e documento de identidade. Selecione o canal permitido e, quando necessário, informe CPF/CNPJ. O app nunca recebe o certificado, a senha ou as evidências biométricas.
 4. **Preparar:** Preparar e revisar carrega o PDF na Assinafy, ou confere o modelo, e consulta o custo. Nenhum convite é criado nessa etapa. Um PDF preparado e não enviado fica reservado para limpeza depois de 24 horas.
@@ -35,7 +35,7 @@ Envie PDFs e modelos da Assinafy para assinatura a partir de Pessoas, Empresas e
 2. Cadastre exatamente `<SERVER_URL>/auth/apps/callback` como URI de redirecionamento HTTPS.
 3. Autorize `documents:read`, `documents:write`, `templates:read`, `templates:write`, `account:read`, `webhooks:write` e `offline_access`.
 4. No registro do app no servidor Twenty, configure `ASSINAFY_CLIENT_ID` e `ASSINAFY_CLIENT_SECRET`.
-5. No workspace Twenty, abra Configurações → Aplicativos → Assinafy → Geral, selecione Adicionar conexão e aprove o acesso na Assinafy.
+5. No workspace Twenty, abra Configurações → Aplicativos → Assinafy → Geral, escolha Assinafy pessoal ou Assinafy compartilhada, selecione Adicionar conexão e aprove o acesso na Assinafy.
 
 O Twenty faz o consentimento, valida o callback, troca e renova os tokens e guarda as credenciais. O app usa apenas o token do workspace aprovado. Cada renovação estende a conexão por 30 dias; uma conexão sem uso por 30 dias precisa ser refeita. Desconectar ou desinstalar revoga o token de acesso disponível, mas o Twenty não expõe o token de renovação ao app: para encerrar toda a autorização, remova o app em Aplicativos conectados na Assinafy.
 
@@ -83,7 +83,7 @@ A ação de workflow aceita um PDF ou modelo, pessoas do CRM, nome, mensagem, pr
 
 ## Permissões e dados
 
-- A função do app lê Pessoas, Empresas, Oportunidades e Anexos, sem alterá-los, e gerencia somente Documentos Assinafy. Ações de membros também respeitam as permissões do próprio membro.
+- A função do app lê Pessoas, Empresas, Oportunidades e Anexos, sem alterá-los, e gerencia somente Documentos Assinafy. Para enviar, o membro precisa ler o registro de origem e criar e alterar Documentos Assinafy. As demais ações também respeitam suas permissões.
 - Status, sincronização, contratos, workflows e uploads dos PDFs assinados gravam como aplicação. A criação do registro Enviando usa o membro que confirmou o envio.
 - A Assinafy recebe o PDF, nome, mensagem, prazo, condições contratuais e os dados necessários de cada signatário. CPF/CNPJ, certificado, senha e evidências biométricas nunca são guardados no Twenty.
 - O Twenty guarda IDs, status, contatos dos signatários, métodos escolhidos, arquivos assinados e o resumo permitido do contrato. Links de assinatura não são guardados.

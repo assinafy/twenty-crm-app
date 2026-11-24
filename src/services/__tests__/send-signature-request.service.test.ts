@@ -241,7 +241,7 @@ describe('sendSignatureRequest — SENDING record', () => {
       personId: RECORD_ID,
       companyId: null,
       opportunityId: null,
-    });
+    }, ctx.appCore);
     expect(create.mock.invocationCallOrder[0]).toBeLessThan(
       fake.assignments.create.mock.invocationCallOrder[0] ?? -Infinity,
     );
@@ -267,7 +267,7 @@ describe('sendSignatureRequest — SENDING record', () => {
 
     await sendSignatureRequest(ctx, pdfSend());
 
-    expect(create).toHaveBeenCalledWith(ctx.userCore, expect.objectContaining(relations));
+    expect(create).toHaveBeenCalledWith(ctx.userCore, expect.objectContaining(relations), ctx.appCore);
   });
 });
 
@@ -617,6 +617,7 @@ describe('sendSignatureRequest — template billable call', () => {
     expect(create).toHaveBeenCalledWith(
       ctx.userCore,
       expect.objectContaining({ templateName: 'Sales contract', assinafyDocumentId: null }),
+      ctx.appCore,
     );
     expect(forgetPendingUpload).not.toHaveBeenCalled();
     expect(fake.templates.list).toHaveBeenCalledTimes(1);

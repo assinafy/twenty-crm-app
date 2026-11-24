@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { findDocumentRecords, pdfRequest, prepare, sendBody } from 'src/__tests__/e2e/e2e-flows';
+import { findDocumentRecords, pdfRequest, prepare, sendBody, waitUntilProcessed } from 'src/__tests__/e2e/e2e-flows';
 import {
   clearApiKey,
   type E2eApp,
@@ -47,9 +47,10 @@ describe('Assinafy failures', () => {
     const mark = await simulator.mark();
     const body = sendBody(request, prepared);
     expect(await callRoute('/s/assinafy/send', token, body)).toMatchObject({ ok: false, error: { code: 'COST_CHANGED' } });
-    expect(await findDocumentRecords({ requestId: { eq: body.requestId } })).toEqual([
-      expect.objectContaining({ status: 'FAILED', lastError: 'COST_CHANGED', assinafyAssignmentId: null }),
-    ]);
+    const records = await findDocumentRecords({ requestId: { eq: body.requestId } });
+    expect(records).toEqual([expect.objectContaining({ status: 'FAILED', lastError: 'COST_CHANGED' })]);
+    // Twenty GraphQL represents an unset TEXT field as an empty string.
+    expect(records[0]?.assinafyAssignmentId || null).toBeNull();
     expect((await simulator.logSince(mark)).filter((entry) => entry.path === path)).toEqual([
       expect.objectContaining({ status: 409, fault: 'before:409' }),
     ]);
@@ -130,6 +131,7 @@ describe('Assinafy failures', () => {
   });
 
   it('cancels the reconciled request', async () => {
+    await waitUntilProcessed(assinafyDocumentId, 'pending_signature');
     expect(await callRoute<DocumentSummary>('/s/assinafy/documents/cancel', token, { documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

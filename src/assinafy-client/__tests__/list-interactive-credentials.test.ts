@@ -38,8 +38,8 @@ describe('listInteractiveCredentials', () => {
     await listInteractiveCredentials(ME);
 
     expect(list).toHaveBeenCalledTimes(2);
-    expect(list).toHaveBeenNthCalledWith(1, { providerName: 'assinafy', userWorkspaceId: ME });
-    expect(list).toHaveBeenNthCalledWith(2, { providerName: 'assinafy', visibility: 'workspace' });
+    expect(list).toHaveBeenNthCalledWith(1, { userWorkspaceId: ME });
+    expect(list).toHaveBeenNthCalledWith(2, { visibility: 'workspace' });
   });
 
   it('orders own personal, own shared, other shared, then the API key, without duplicates', async () => {

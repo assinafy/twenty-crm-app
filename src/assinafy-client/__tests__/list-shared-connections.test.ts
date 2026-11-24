@@ -25,7 +25,7 @@ describe('listSharedConnections', () => {
     list.mockResolvedValue([usable, failed, personal]);
 
     await expect(listSharedConnections()).resolves.toEqual([usable]);
-    expect(list).toHaveBeenCalledExactlyOnceWith({ providerName: 'assinafy', visibility: 'workspace' });
+    expect(list).toHaveBeenCalledExactlyOnceWith({ visibility: 'workspace' });
     expect(detect).toHaveBeenCalledExactlyOnceWith([personal, failed, usable]);
   });
 

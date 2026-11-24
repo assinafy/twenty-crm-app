@@ -18,7 +18,8 @@ import {
 export default defineConnectionProvider({
   universalIdentifier: CONNECTION_PROVIDER_UNIVERSAL_IDENTIFIER,
   name: ASSINAFY_CONNECTION_PROVIDER_NAME,
-  displayName: 'Assinafy',
+  displayName: 'Assinafy compartilhada',
+  scope: 'WORKSPACE',
   logo: 'public/logo.svg',
   type: 'oauth',
   oauth: {

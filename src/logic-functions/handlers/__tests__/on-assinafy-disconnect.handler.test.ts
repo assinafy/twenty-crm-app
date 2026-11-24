@@ -84,12 +84,12 @@ describe('onAssinafyDisconnectHandler', () => {
     fetchConnection.mockRejectedValue(new AppConnectionAuthFailedError('c-1'));
     fetchConnections.mockResolvedValue([
       buildAppConnection({ id: 'c-2', accessToken: 'other-token' }),
-      buildAppConnection({ id: 'c-1', accessToken, authFailedAt: '2026-09-25T12:00:00.000Z' }),
+      buildAppConnection({ id: 'c-1', providerName: 'assinafy-personal', accessToken, authFailedAt: '2026-09-25T12:00:00.000Z' }),
     ]);
 
     await expect(onAssinafyDisconnectHandler(payload)).resolves.toBeUndefined();
 
-    expect(fetchConnections).toHaveBeenCalledWith({ providerName: 'assinafy' });
+    expect(fetchConnections).toHaveBeenCalledWith({});
     expect(revokeToken).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ token: accessToken }));
   });
 

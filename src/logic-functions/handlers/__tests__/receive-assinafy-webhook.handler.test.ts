@@ -98,6 +98,16 @@ describe('receiveAssinafyWebhookHandler', () => {
     ).resolves.toBe('synced');
   });
 
+  it('rejects a signature entry with trailing comma-separated data before reading a record', async () => {
+    const body = eventBody();
+    const headers = signHeaders(JSON.stringify(body));
+    headers['webhook-signature'] += ',unexpected';
+
+    await expect(receiveAssinafyWebhookHandler(delivery(body, { headers }), buildContext())).resolves.toBe('unauthorized');
+    expect(findAssinafyDocuments).not.toHaveBeenCalled();
+    expect(syncAssinafyDocument).not.toHaveBeenCalled();
+  });
+
   it.each([
     'document_contract_updated',
     'document_contract_renewal_notice',

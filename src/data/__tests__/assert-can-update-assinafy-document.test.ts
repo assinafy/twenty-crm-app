@@ -4,33 +4,33 @@ import { fakeCore } from 'src/data/__tests__/fake-core';
 import { assertCanUpdateAssinafyDocument } from 'src/data/assert-can-update-assinafy-document';
 import { ASSINAFY_DOCUMENT_SELECTION } from 'src/data/assinafy-document-selection';
 
-const record = { id: 'record-1', lastSyncedAt: '2026-09-25T12:00:00.000Z' };
+const record = { id: 'record-1', name: 'Contrato' };
 
 // Same shape as the client's GenqlError: message joins errors[].message.
 const genqlError = (errors: Array<{ message: string; extensions?: { code: string } }>) =>
   Object.assign(new Error(errors.map((entry) => entry.message).join('\n')), { errors });
 
 describe('assertCanUpdateAssinafyDocument', () => {
-  it('writes lastSyncedAt back unchanged with the given client', async () => {
+  it('writes the member-editable name back unchanged with the given client', async () => {
     const { core, mutation } = fakeCore({ updateAssinafyDocument: { id: 'record-1' } });
 
     await expect(assertCanUpdateAssinafyDocument(core, record)).resolves.toBeUndefined();
     expect(mutation).toHaveBeenCalledWith({
       updateAssinafyDocument: {
-        __args: { id: 'record-1', data: { lastSyncedAt: '2026-09-25T12:00:00.000Z' } },
+        __args: { id: 'record-1', data: { name: 'Contrato' } },
         ...ASSINAFY_DOCUMENT_SELECTION,
       },
     });
   });
 
-  it('writes back a missing lastSyncedAt as null', async () => {
+  it('preserves an unset name', async () => {
     const { core, mutation } = fakeCore({ updateAssinafyDocument: { id: 'record-1' } });
 
-    await assertCanUpdateAssinafyDocument(core, { id: 'record-1', lastSyncedAt: null });
+    await assertCanUpdateAssinafyDocument(core, { id: 'record-1', name: null });
 
     expect(mutation).toHaveBeenCalledWith(
       expect.objectContaining({
-        updateAssinafyDocument: expect.objectContaining({ __args: { id: 'record-1', data: { lastSyncedAt: null } } }),
+        updateAssinafyDocument: expect.objectContaining({ __args: { id: 'record-1', data: { name: null } } }),
       }),
     );
   });

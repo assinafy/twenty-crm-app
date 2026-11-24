@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { E2E_SIGNER, findSendableTemplate, SENDABLE_TEMPLATE_MISSING, sendPdf } from 'src/__tests__/e2e/e2e-flows';
+import { E2E_SIGNER, findSendableTemplate, SENDABLE_TEMPLATE_MISSING, sendPdf, waitUntilProcessed } from 'src/__tests__/e2e/e2e-flows';
 import {
   clearApiKey,
   type ConnectedAccount,
@@ -91,7 +91,7 @@ describe('OAuth connections through the simulator', () => {
     }>('metadata', 'query ($id: UUID!) { applicationConnectionProviders(applicationId: $id) { oauth { isClientCredentialsConfigured } } }', {
       id: app.id,
     });
-    expect(applicationConnectionProviders).toEqual([{ oauth: { isClientCredentialsConfigured: true } }]);
+    expect(applicationConnectionProviders).toEqual([{ oauth: { isClientCredentialsConfigured: true } }, { oauth: { isClientCredentialsConfigured: true } }]);
   });
 
   it('connects a personal connection with an authorization code, client authentication and PKCE', async () => {
@@ -117,10 +117,11 @@ describe('OAuth connections through the simulator', () => {
     expect(context).toMatchObject({ ok: true, sendingAs: { kind: 'personal' }, backgroundSyncAvailable: false });
 
     const mark = await simulator.mark();
-    const { summary } = await sendPdf(token, crm, 'Contrato OAuth E2E');
+    const { prepared, summary } = await sendPdf(token, crm, 'Contrato OAuth E2E');
     const assignments = (await simulator.logSince(mark)).filter(({ method, path }) => method === 'POST' && path.endsWith('/assignments'));
     expect(assignments).toEqual([expect.objectContaining({ status: 200, grantId: personal.grantId })]);
 
+    await waitUntilProcessed(prepared.assinafyDocumentId ?? '', 'pending_signature');
     expect(await callRoute<DocumentSummary>('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',
@@ -157,6 +158,7 @@ describe('OAuth connections through the simulator', () => {
       expect(await simulator.deliverWebhook('signer_identity_review_required', prepared.assinafyDocumentId ?? '')).toEqual([
         { endpointId: endpoint!.id, status: 200, body: JSON.stringify({ outcome: 'synced' }) },
       ]);
+      await waitUntilProcessed(prepared.assinafyDocumentId ?? '', 'pending_signature');
       expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({ ok: true });
     } finally {
       await setAppVariable(app, ASSINAFY_WEBHOOK_EMAIL_VARIABLE, '');
@@ -169,7 +171,7 @@ describe('OAuth connections through the simulator', () => {
   it('refreshes an expired access token with a rotating refresh token and keeps working', async () => {
     const before = await findAccount(personal.account.id);
     await psql(
-      `update core."connectedAccount" set "lastCredentialsRefreshedAt" = now() - interval '2 hours' where id = '${personal.account.id}'`,
+      `update core."connectedAccount" set "lastCredentialsRefreshedAt" = now() - interval '2 hours', "accessTokenExpiresAt" = now() - interval '1 hour' where id = '${personal.account.id}'`,
     );
     const mark = await simulator.mark();
 
@@ -280,7 +282,7 @@ describe('OAuth connections through the simulator', () => {
     refreshRefused = await connect('user');
     await simulator.revokeGrant(refreshRefused.grantId);
     await psql(
-      `update core."connectedAccount" set "lastCredentialsRefreshedAt" = now() - interval '2 hours' where id = '${refreshRefused.account.id}'`,
+      `update core."connectedAccount" set "lastCredentialsRefreshedAt" = now() - interval '2 hours', "accessTokenExpiresAt" = now() - interval '1 hour' where id = '${refreshRefused.account.id}'`,
     );
     const mark = await simulator.mark();
 

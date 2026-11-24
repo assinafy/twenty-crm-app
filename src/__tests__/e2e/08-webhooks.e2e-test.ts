@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { findDocumentRecord, sendPdf } from 'src/__tests__/e2e/e2e-flows';
+import { findDocumentRecord, sendPdf, waitUntilProcessed } from 'src/__tests__/e2e/e2e-flows';
 import {
   type E2eApp,
   findE2eApp,
@@ -93,6 +93,7 @@ describe('webhooks', () => {
     expect(after?.lastError || null).toBeNull();
     expect((await simulator.logSince(mark)).some(({ method, path }) => method === 'GET' && path === `/v1/documents/${documentId}`)).toBe(true);
 
+    await waitUntilProcessed(documentId ?? '', 'pending_signature');
     expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

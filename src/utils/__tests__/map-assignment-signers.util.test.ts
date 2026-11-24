@@ -101,6 +101,18 @@ describe('mapAssignmentSigners', () => {
     expect(result.map((item) => item.deliveryFailed)).toEqual([true, false, true, false]);
   });
 
+  it.each([false, true])('does not let a delayed bounce override a newer invitation (reversed: %s)', (reversed) => {
+    const entries = [
+      { ...history('failed', '2026-09-03T10:00:00Z'), sent_at: '2026-09-01T10:00:00Z' },
+      history('sent', '2026-09-02T10:00:00Z'),
+    ];
+    const result = mapAssignmentSigners(
+      assignment([signer({ notification_history: reversed ? entries.toReversed() : entries })]),
+      null,
+    );
+    expect(result[0]?.deliveryFailed).toBe(false);
+  });
+
   it('keeps the WhatsApp number only for a signer invited by WhatsApp', () => {
     const { whatsapp_phone_number: _phone, ...withoutPhone } = signer();
     const result = mapAssignmentSigners(

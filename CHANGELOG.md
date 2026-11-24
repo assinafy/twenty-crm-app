@@ -5,6 +5,19 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-11-24
+
+### Corrigido
+
+- Conexões OAuth pessoais e compartilhadas usam provedores com o escopo correspondente no Twenty.
+- Envios, cancelamentos, reenvios e alterações contratuais verificam as permissões do membro sem gravar campos reservados ao aplicativo.
+- Uma falha de entrega recebida com atraso não substitui o status de um convite enviado mais recentemente.
+- Webhooks com dados extras em uma assinatura malformada são recusados antes da consulta aos registros.
+
+### Alterado
+
+- Atualização do `@assinafy/sdk` para 3.1.0.
+
 ## [1.6.0] - 2026-11-13
 
 ### Alterado
@@ -183,6 +196,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.6.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.1
 [1.6.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.0
 [1.4.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.4.1
 [1.4.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.4.0

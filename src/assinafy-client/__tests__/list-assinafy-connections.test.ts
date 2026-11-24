@@ -9,12 +9,13 @@ vi.mock('twenty-sdk/logic-function', () => ({ listConnections: vi.fn<typeof list
 const list = vi.mocked(listConnections);
 
 describe('listAssinafyConnections', () => {
-  it('scopes the listing to the Assinafy provider', async () => {
+  it('keeps both Assinafy providers and excludes unrelated providers', async () => {
     const connection = buildAppConnection();
-    list.mockResolvedValue([connection]);
+    const personal = buildAppConnection({ id: 'personal', providerName: 'assinafy-personal' });
+    list.mockResolvedValue([connection, personal, buildAppConnection({ providerName: 'other' })]);
 
-    await expect(listAssinafyConnections({ userWorkspaceId: 'member-1' })).resolves.toEqual([connection]);
-    expect(list).toHaveBeenCalledExactlyOnceWith({ providerName: 'assinafy', userWorkspaceId: 'member-1' });
+    await expect(listAssinafyConnections({ userWorkspaceId: 'member-1' })).resolves.toEqual([connection, personal]);
+    expect(list).toHaveBeenCalledExactlyOnceWith({ userWorkspaceId: 'member-1' });
   });
 
   it('orders connections by name, numbering included, then by id, whatever order Twenty lists them in', async () => {

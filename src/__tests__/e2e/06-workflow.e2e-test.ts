@@ -1,6 +1,8 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { findDocumentRecord, readPendingUploads } from 'src/__tests__/e2e/e2e-flows';
+import { findDocumentRecord, readPendingUploads, waitUntilProcessed } from 'src/__tests__/e2e/e2e-flows';
 import {
   clearApiKey,
   type E2eApp,
@@ -72,6 +74,8 @@ const createWorkflow = async (name: string, input: Record<string, unknown>): Pro
       },
     },
   );
+  // The worker memoizes metadata for 10 seconds, independently of the API process that created this workflow.
+  await setTimeout(11_000);
   return workflowVersionId;
 };
 
@@ -149,6 +153,7 @@ describe('workflow action', () => {
       expect.objectContaining({ status: 200 }),
     ]);
 
+    await waitUntilProcessed(record?.assinafyDocumentId ?? '', 'pending_signature');
     expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: output.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

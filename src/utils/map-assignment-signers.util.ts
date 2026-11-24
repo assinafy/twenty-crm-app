@@ -6,7 +6,8 @@ import { type StoredSigner } from 'src/types/stored-signer';
 const pick = <T extends string>(allowed: readonly T[], value: unknown): T | null =>
   allowed.find((candidate) => candidate === value) ?? null;
 
-const timeOf = (entry: INotificationHistoryEntry): number => Date.parse(entry.failed_at ?? entry.sent_at ?? '') || 0;
+// A delayed bounce belongs to its original send, not to a newer invitation already delivered.
+const timeOf = (entry: INotificationHistoryEntry): number => Date.parse(entry.sent_at ?? entry.failed_at ?? '') || 0;
 
 // The newest entry is chosen by timestamp (ties: the later one), whatever order Assinafy lists the history in.
 const lastDeliveryFailed = (history: INotificationHistoryEntry[] | null | undefined): boolean => {

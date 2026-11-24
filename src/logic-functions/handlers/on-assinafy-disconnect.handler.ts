@@ -1,12 +1,11 @@
 import {
   AppConnectionAuthFailedError,
   getConnection,
-  listConnections,
   type LogicFunctionExecutionContext,
 } from 'twenty-sdk/logic-function';
 
 import { revokeAssinafyGrant } from 'src/assinafy-client/revoke-assinafy-grant';
-import { ASSINAFY_CONNECTION_PROVIDER_NAME } from 'src/constants/assinafy';
+import { listAssinafyConnections } from 'src/assinafy-client/list-assinafy-connections';
 
 // getConnection refuses a connection the app flagged (e.g. for a missing scope) although its grant may still be
 // valid; the connection list still carries that connection's token.
@@ -15,7 +14,7 @@ const readAccessToken = async (connectedAccountId: string): Promise<string | nul
     return (await getConnection(connectedAccountId)).accessToken;
   } catch (error) {
     if (!(error instanceof AppConnectionAuthFailedError)) throw error;
-    const listed = await listConnections({ providerName: ASSINAFY_CONNECTION_PROVIDER_NAME });
+    const listed = await listAssinafyConnections({});
     const connection = listed.find(({ id }) => id === connectedAccountId);
     if (!connection) throw error;
     return connection.accessToken;

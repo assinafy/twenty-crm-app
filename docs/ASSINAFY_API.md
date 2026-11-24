@@ -2,11 +2,105 @@
 
 This reference covers every Assinafy SDK method called by the shipped Twenty app, plus the OAuth token endpoint handled by Twenty. The full SDK resource reference for operations outside this app is available in [the official TypeScript SDK documentation](https://github.com/assinafy/typescript-sdk/tree/main/docs). Use the [live Assinafy API reference](https://api.assinafy.com.br/v1/docs) and [OpenAPI document](https://api.assinafy.com.br/v1/docs/openapi.json) as the contract authority.
 
+## App coverage and function contracts
+
+### Feature coverage
+
+The Twenty app sends individual PDFs and templates, follows signatures, stores signed files, and manages root contract terms. It reads amendments without editing them. Envelopes and embedded signing are available in the [production API](https://api.assinafy.com.br/v1/docs) and [staging API](https://api.angry-pisco.stage.assinafy.com.br/v1/docs), but this app exposes neither flow. Their SDK resources are `client.envelopes` and `client.embed`; the app never creates an envelope, sets `embedded`, changes embed origins or mints embed sessions. API response envelopes (`{ status, message, data }`) are unrelated to multi-document signing envelopes.
+
+Envelope operations use `/accounts/{accountId}/envelopes`: list/create, `estimate-cost`, read/update/delete by envelope ID, activities, downloads, cancellation, invitation resend, and adding/removing documents. Embed configuration uses `/accounts/{accountId}/embed-origins`; sessions use `/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/embed-sessions`, and the signer exchanges its single-use token at `/embed/sessions/{token}/exchange`. Embed origin management requires an API key or user token; OAuth application tokens cannot access it. Embedded signing also requires the Embed plan feature and single-use sessions. These operations' complete payloads remain in the official API and SDK references. Staging-only scheduled sends, watchers, signer capacities and envelope resend estimates are outside the app's contract.
+
+OAuth connections use separate Twenty providers: `assinafy` has `WORKSPACE` scope and `assinafy-personal` has `USER` scope. Both request the same Assinafy permissions, use PKCE and form-encoded token exchange, and revoke available access tokens on disconnect. Personal credentials require their owner; background work uses shared credentials or the API key.
+
+### App function payloads
+
+All member routes below are `POST` under `/s/assinafy`; the function receives a Twenty `RoutePayload` whose parsed `body` is the JSON shown. The three tools receive that JSON directly. Both require a member and return HTTP 200 with `{ "ok": true, ...result }` or `{ "ok": false, "error": { "code": "INVALID_INPUT", "message": "Campo recordId: formato inválido.", "details": { "field": "recordId", "reason": "format" } } }`. `details` is optional; input errors can also include the zero-based signer/field `index`. Unknown input keys are refused. Twenty UUIDs and Assinafy IDs are different identifier domains.
+
+| Function | Route or trigger | Input | Success payload after `ok: true` |
+| --- | --- | --- | --- |
+| `get-signature-context` | `/context` | `{ "recordId": "<CRM UUID>" }` | Context below. |
+| `get-signature-context-tool` | AI tool | Same record input. | Same context. |
+| `prepare-signature-request` | `/prepare` | Signature request below. | Prepared request below. |
+| `send-signature-request` | `/send` | Signature request plus confirmation fields below. | Document summary below. |
+| `discard-upload` | `/discard` | `{ "assinafyDocumentId": "<upload ID>", "accountId": "<account ID>" }` | No other fields. Before 24 hours, acknowledges retention for later cleanup. |
+| `refresh-assinafy-document` | `/documents/refresh` | `{ "documentRecordId": "<Twenty UUID>" }` | Document summary. |
+| `cancel-assinafy-signature-request` | `/documents/cancel` | Same document input. | Document summary. |
+| `resend-assinafy-signature-request` | `/documents/resend` | Resend input below. | Quote or document summary. |
+| `manage-assinafy-contract` | `/documents/contract` | `get`, `set`, `renew` or `terminate`; full shapes in Contract management in Twenty below. | `{ "contract": <root, amendment or null> }`. |
+| `get-assinafy-document-status` | AI tool | Same document input. | `{ "document": <DocumentSummary>, "text": "<pt-BR status and signer summary>" }`. |
+| `propose-signature-request` | AI tool | Proposal input below. | `{ "proposal": <proposal below> }`. |
+| `send-for-signature-workflow` | Workflow | Workflow input below. | Dedicated workflow result below. |
+| `sync-assinafy-documents` | Cron, every 15 minutes | Payload ignored; application execution context. | `{ "found": 2, "synced": 2, "failed": 0, "skipped": 0, "purged": 0 }`, without an `ok` wrapper. Counts cover the independently queued signature and contract records. |
+| `health-check` | Twenty health check | No input. | Health result below, without an `ok` wrapper. |
+| `on-assinafy-disconnect` | Connection hook | `{ "connectedAccountId": "<Twenty connection UUID>" }` and system execution context. | No payload (`void`); access-token revocation is best effort. Member-triggered runs do nothing. |
+| `uninstall` | Uninstall hook | Payload ignored; system execution context. | No payload (`void`); removes owned webhook endpoints and revokes available access tokens. Member-triggered runs do nothing. |
+| `assinafy-webhook` | Public `/webhook?token=<endpoint token>` | Signed provider event below. | `{ "outcome": "synced" }`, `ignored` or `failed` with HTTP 200; `unauthorized` with HTTP 401. No app `ok` wrapper. |
+
+Complete signature request (all optional nullable fields are shown):
+
+```json
+{"recordId":"0fda299f-860a-4dad-893a-84cb5bc74a51","source":{"type":"PDF","attachmentId":"96624b36-7c08-48cf-b021-f0f52ef02bce"},"name":"Contrato","signers":[{"name":"Ana Exemplo","email":"ana@example.invalid","phone":null,"verificationMethod":"Email","notificationMethod":"Email","governmentId":null,"roleId":null}],"message":null,"expiresAt":null,"sequential":false,"assinafyDocumentId":null}
+```
+
+For a template, `source` is `{ "type": "TEMPLATE", "templateId": "<provider ID>", "editorFields": [{ "fieldId": "<provider field ID>", "value": "Texto" }] }`; every signer fills exactly one `roleId`, and `assinafyDocumentId` stays null. PDF retries reuse the upload ID returned by preparation. `name` is required (200 characters maximum), `message` permits 1,000 characters, and there are 1–20 signers and at most 50 editor fields of 500 characters. Expiration is null or an ISO timestamp with a timezone, at least 60 minutes ahead for preparation and 65 at send time. Signing methods and required contact/identity data follow Signing payloads below.
+
+`/send` adds `requestId` (a fresh UUID retained across retries), `accountId`, `expectedTotalCredits` (nonnegative number) and `expectedDocuments` (nonnegative integer). These are the values the member confirmed, never a price chosen by the caller. The internal workflow `deadlineMs` is not accepted by the member route. A repeated request ID returns the existing document summary and does not send again. The member first creates a name-only reservation; the application atomically claims `requestId` and `SENDING` under the unique index. A member-scoped name update on the final row checks record permissions before any billable call. Concurrent losers remove only their unused reservation. A claim or final permission-check failure returns its record ID and leaves it definitely unsent.
+
+Prepared request and normalized estimate:
+
+```json
+{"ok":true,"accountId":"account-example","accountName":"Workspace Exemplo","assinafyDocumentId":"document-example","estimate":{"documents":1,"totalCredits":0,"creditBalance":5,"documentBalance":10,"needsExtraDocument":false,"extraDocumentCost":0,"sufficient":true,"blockingReason":null}}
+```
+
+Template preparation returns a null document ID. Balances may be null; blocking reasons are null, `PendingPayment`, `InsufficientDocuments` or `InsufficientCredits`. `COST_CHANGED` can return `error.details.estimate` in this same normalized shape. A failed preparation after upload includes `error.details.assinafyDocumentId` and `accountId` for safe reuse. A failed send after claiming its record includes `error.details.documentRecordId` for reconciliation.
+
+Complete context payload (arrays illustrate every member shape):
+
+```json
+{"ok":true,"record":{"objectNameSingular":"person","id":"0fda299f-860a-4dad-893a-84cb5bc74a51","name":"Ana Exemplo"},"sendingAs":{"kind":"personal","accountId":"account-example","accountName":"Workspace Exemplo"},"backgroundSyncAvailable":true,"templates":[{"id":"template-example","name":"Modelo","documentName":null,"signerRoles":[{"id":"role-example","name":"Contratante"}],"editorFields":[{"fieldId":"field-example","label":"Objeto"}],"supportsDigitalCertificate":true,"unsupportedReason":null}],"attachments":[{"id":"96624b36-7c08-48cf-b021-f0f52ef02bce","name":"Contrato.pdf"}],"suggestedSigners":[{"personId":"0fda299f-860a-4dad-893a-84cb5bc74a51","name":"Ana Exemplo","email":"ana@example.invalid","phone":null}],"additionalContacts":[],"recentSends":[{"documentRecordId":"96624b36-7c08-48cf-b021-f0f52ef02bce","name":"Contrato anterior","status":"PENDING_SIGNATURE"}]}
+```
+
+Record kinds are `person`, `company`, `opportunity`; credential kinds are `personal`, `shared`, `apiKey`. Without a connection, `sendingAs` is null and templates are empty. `additionalContacts` uses the same shape as `suggestedSigners`; contacts' email and phone are nullable. A template's `unsupportedReason` is null, `UNSUPPORTED_ROLES` or `TOO_LARGE`.
+
+Complete document summary:
+
+```json
+{"ok":true,"documentRecordId":"96624b36-7c08-48cf-b021-f0f52ef02bce","status":"PENDING_SIGNATURE","name":"Contrato","signerCount":1,"signedCount":0,"signers":[{"id":"signer-example","name":"Ana Exemplo","email":"ana@example.invalid","phone":null,"verificationMethod":"Email","notificationMethod":"Email","step":1,"notified":true,"completed":false,"deliveryFailed":false,"declined":false}],"declineReason":null,"sentAt":"2026-11-24T12:00:00Z","completedAt":null,"expiresAt":null,"lastSyncedAt":null,"lastError":null}
+```
+
+`status` is one of `SENDING`, `PENDING_SIGNATURE`, `PENDING_IDENTITY_REVIEW`, `CERTIFICATING`, `CERTIFICATED`, `EXPIRED`, `REJECTED_BY_SIGNER`, `CANCELLED`, `FAILED`, `UNCERTAIN`, `UNKNOWN`. Name, dates, decline reason and last error are nullable. Stored signer verification/notification method, step, notified and completed can be null when the provider did not report them. Only biometric signers include `identityVerificationStatus`: null, `Pending`, `InReview`, `Approved`, `Declined`, `Expired` or `Abandoned`. Signing URLs and government IDs never appear. Signed-file links are read through Twenty's member-scoped record query, not returned in this summary.
+
+Resend quote input is `{ "documentRecordId": "<Twenty UUID>", "signerId": "<provider signer ID>", "expectedTotalCredits": null }`. It returns `{ "ok": true, "estimate": <normalized estimate> }`. After confirmation, repeat with the quoted numeric credits; success returns the document summary. An uncertain resend must be checked in Assinafy before another paid call.
+
+Complete proposal input and output:
+
+```json
+{"recordId":"0fda299f-860a-4dad-893a-84cb5bc74a51","sourceType":"PDF","attachmentId":"96624b36-7c08-48cf-b021-f0f52ef02bce","templateId":null,"signerPersonIds":["0fda299f-860a-4dad-893a-84cb5bc74a51"],"name":"Contrato","message":null}
+```
+
+```json
+{"ok":true,"proposal":{"recordId":"0fda299f-860a-4dad-893a-84cb5bc74a51","source":{"type":"PDF","attachmentId":"96624b36-7c08-48cf-b021-f0f52ef02bce"},"name":"Contrato","message":null,"signers":[{"name":"Ana Exemplo","email":"ana@example.invalid","phone":null,"verificationMethod":"Email","notificationMethod":"Email","governmentId":null,"roleId":null}]}}
+```
+
+Only `recordId` is required; an unspecified source is null and unspecified signers become an empty array. Contacts are read from CRM people. A template proposal has the template source with empty editor fields, completed by the member in the send flow. Proposal creation does not upload or send.
+
+Complete workflow payload:
+
+```json
+{"attachment":{"id":"96624b36-7c08-48cf-b021-f0f52ef02bce"},"templateId":null,"signers":[{"id":"0fda299f-860a-4dad-893a-84cb5bc74a51"}],"person":{"id":"0fda299f-860a-4dad-893a-84cb5bc74a51"},"company":null,"opportunity":null,"name":"Contrato","message":null,"verificationMethod":"E-mail","expiresInDays":7,"maxCredits":0}
+```
+
+Record inputs also accept UUID strings. Exactly one of attachment/template is required; the link target is opportunity, else person, else company. Signers are 1–20 CRM people. Verification is `E-mail` or `WhatsApp`; absent means `E-mail`. `expiresInDays` is null or an integer from 1 to 365. `maxCredits` is nonnegative, defaults to zero, and numeric workflow strings are accepted. Template roles are filled in order; editor fields are unsupported. The result is always `{ "ok": true, "documentRecordId": "<UUID>", "status": "PENDING_SIGNATURE", "errorCode": null, "errorMessage": null }` or `{ "ok": false, "documentRecordId": null, "status": null, "errorCode": "NOT_CONNECTED", "errorMessage": "<pt-BR explanation>" }`; a failed attempt that already claimed a record returns its ID and status instead of nulls.
+
+Health checks return `{ "status": "OK" }` or `{ "status": "WARNING", "title": "<pt-BR title>", "description": "<pt-BR explanation>", "action": { "label": "Definir chave de API" } }`. Error results use `status: "ERROR"`; a reconnect action also has `location: "#general"`. `action` is optional. Transient provider failures throw rather than reporting a credential error.
+
+The webhook route requires the stored URL token and, for signed registrations, `webhook-id`, `webhook-timestamp`, `webhook-signature` over the original raw body. A minimal relevant event is `{ "account_id": "account-example", "event": "document_contract_updated", "object": { "type": "Document", "id": "document-example" } }`; additional provider fields are ignored. Contract events re-read terms, other document events re-read signature state. The signed event body never becomes the stored document or contract.
+
 ## Transport and authentication
 
 The application calls `https://api.assinafy.com.br/v1` over HTTPS. OAuth consent uses `https://auth.assinafy.com.br/oauth/authorize`. Only the live suite uses `https://sandbox.assinafy.com.br/v1`; the end-to-end harness rewrites a temporary app copy to its simulator.
 
-`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 3.0.2 and configures billable assignment, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. Template sends set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
+`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 3.1.0 and configures billable assignment, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. Template sends set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
 
 Successful JSON HTTP responses use `{ "status": 200, "message": "", "data": ... }`. Single-resource SDK methods return `data` directly; list methods return `{ data, meta }`. `meta` comes from `X-Pagination-Current-Page`, `X-Pagination-Total-Count`, `X-Pagination-Page-Count` and `X-Pagination-Per-Page`. Downloads return bytes. OAuth responses have their own payloads.
 
@@ -26,7 +120,7 @@ The WhatsApp phone is omitted for email invitations. A certificate or biometric 
 {"government_id":"11144477735"}
 ```
 
-The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 3.0.2 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 3.0.2 preserves them in the HTTP payload.
+The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 3.1.0 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 3.1.0 preserves them in the HTTP payload.
 
 Biometric PDF send (the same signer options apply to template roles):
 
@@ -286,7 +380,7 @@ Request body:
         ],
         "properties": {
           "file": {
-            "description": "The PDF file to upload.",
+            "description": "The file to upload: PDF, DOC, DOCX or ODT.",
             "type": "string",
             "format": "binary"
           }
@@ -948,12 +1042,6 @@ Request body:
             "type": "array",
             "items": {
               "properties": {
-                "step": {
-                  "description": "Optional signing order, matching the subsequent send. The app gives every signer a separate contiguous step when any signer uses DigitalCertificate or sequential signing is selected.",
-                  "type": "integer",
-                  "minimum": 1,
-                  "example": 1
-                },
                 "verification_method": {
                   "description": "Verification method to price. `Whatsapp` forces the WhatsApp notification, so it prices at 0.45 credits per signer; `DigitalCertificate` adds the per-signer signature cost on top of its notification, and with `method: collect` returns `400` (certificate signers sign only virtual assignments). `IdDocumentFaceMatchBasic` requires its account feature, requires the signer to have a valid CPF in `government_id`, and is charged your plan's per-signer verification price on top of its notification.",
                   "type": "string",
@@ -1149,7 +1237,7 @@ Request body:
                   "example": "615605f50e968054a5b7c9b8"
                 },
                 "verification_method": {
-                  "description": "How the signer's identity is verified before signing. `Email` (default) sends a one-time code to the signer's email; `Whatsapp` sends the code over WhatsApp — the verification itself is not billed, but it requires the WhatsApp notification channel, so the signer costs 0.45 credits (available only on paid subscriptions); `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate (A1/A3) — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id`, must be alone in its signing step, needs `method: virtual` (a `collect` assignment with a `DigitalCertificate` signer returns `400`), and is charged 0.5 credits per signer. A CPF requires that person's certificate (an e-CPF, or an e-CNPJ naming them as legal representative); a CNPJ requires an e-CNPJ for that company, from any of its representatives. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Omit to default to `Email`.",
+                  "description": "How the signer's identity is verified before signing. `Email` (default) sends a one-time code to the signer's email; `Whatsapp` sends the code over WhatsApp — the verification itself is not billed, but it requires the WhatsApp notification channel, so the signer costs 0.45 credits (available only on paid subscriptions); `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate (A1/A3) — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id`, must be alone in its signing step, needs `method: virtual` (a `collect` assignment with a `DigitalCertificate` signer returns `400`), and is charged 0.45 credits per signer. A CPF requires that person's certificate (an e-CPF, or an e-CNPJ naming them as legal representative); a CNPJ requires an e-CNPJ for that company, from any of its representatives. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Omit to default to `Email`.",
                   "type": "string",
                   "enum": [
                     "Email",
@@ -1423,14 +1511,8 @@ Request body:
                   "type": "string",
                   "example": "fa8c14f32d732271e071998246e"
                 },
-                "step": {
-                  "description": "Optional signing order, matching the subsequent send. The app gives every signer a separate contiguous step when any signer uses DigitalCertificate or sequential signing is selected.",
-                  "type": "integer",
-                  "minimum": 1,
-                  "example": 1
-                },
                 "verification_method": {
-                  "description": "Verification method. If provided without notification_methods, the notification method is inferred. Defaults to Email. Verification is never billed on its own — the cost comes from the notification it is paired with, so `Whatsapp` verification requires the WhatsApp notification and costs 0.45 credits per signer. `DigitalCertificate` adds the per-signer signature cost (0.5 credits) on top of the notification cost, and returns `400` when the template has placed signer fields. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires its account feature, requires the signer to have a valid CPF in `government_id`, and is charged a per-signer fee.",
+                  "description": "Verification method. If provided without notification_methods, the notification method is inferred. Defaults to Email. Verification is never billed on its own — the cost comes from the notification it is paired with, so `Whatsapp` verification requires the WhatsApp notification and costs 0.45 credits per signer. `DigitalCertificate` adds the per-signer signature cost (0.45 credits) on top of the notification cost, and returns `400` when the template has placed signer fields. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires its account feature, requires the signer to have a valid CPF in `government_id`, and is charged a per-signer fee.",
                   "type": "string",
                   "enum": [
                     "Email",
@@ -1671,7 +1753,7 @@ Request body:
                   "example": "+5548999999999"
                 },
                 "verification_method": {
-                  "description": "Verification method for this signer. If provided without notification_methods, the notification method is inferred. Defaults to Email. `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id` (a CPF requires that person's certificate; a CNPJ requires an e-CNPJ for that company), must be alone in its signing step, and is charged 0.5 credits per signer. It is refused with `400` when the template has placed signer fields, because certificate signers sign only virtual assignments. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Only applies to signers (not copy receivers).",
+                  "description": "Verification method for this signer. If provided without notification_methods, the notification method is inferred. Defaults to Email. `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id` (a CPF requires that person's certificate; a CNPJ requires an e-CNPJ for that company), must be alone in its signing step, and is charged 0.45 credits per signer. It is refused with `400` when the template has placed signer fields, because certificate signers sign only virtual assignments. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Only applies to signers (not copy receivers).",
                   "type": "string",
                   "enum": [
                     "Email",

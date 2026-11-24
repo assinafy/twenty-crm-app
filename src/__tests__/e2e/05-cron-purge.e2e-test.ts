@@ -90,6 +90,7 @@ describe('sync cron and pending-upload purge', () => {
     // A send that may still land in Assinafy stays UNCERTAIN until its lease ends.
     expect((await findDocumentRecord(claimedRecord?.id ?? ''))?.status).toBe('UNCERTAIN');
 
+    await waitUntilProcessed(sentBefore?.assinafyDocumentId ?? '', 'pending_signature');
     expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

@@ -9,6 +9,7 @@ import {
   ASSINAFY_ACCOUNT_ID_VARIABLE,
   ASSINAFY_API_KEY_VARIABLE,
   ASSINAFY_CONNECTION_PROVIDER_NAME,
+  ASSINAFY_PERSONAL_CONNECTION_PROVIDER_NAME,
 } from 'src/constants/assinafy';
 import {
   APPLICATION_UNIVERSAL_IDENTIFIER,
@@ -145,11 +146,31 @@ export const connectAssinafy = async (app: E2eApp, visibility: 'user' | 'workspa
   );
   const query = new URLSearchParams({
     applicationId: app.id,
-    providerName: ASSINAFY_CONNECTION_PROVIDER_NAME,
+    providerName: visibility === 'user' ? ASSINAFY_PERSONAL_CONNECTION_PROVIDER_NAME : ASSINAFY_CONNECTION_PROVIDER_NAME,
     transientToken: generateTransientToken.transientToken.token,
-    visibility,
   });
-  const authorize = await fetch(`${E2E_TWENTY_URL}/auth/apps/authorize?${query}`, { redirect: 'manual' });
+  const cookies: string[] = [];
+  const email = process.env.TWENTY_E2E_EMAIL;
+  const password = process.env.TWENTY_E2E_PASSWORD;
+  // Newer Twenty hosts bind OAuth to the signed-in browser and a nonce cookie.
+  if (email || password) {
+    if (!email || !password) throw new Error('Set both TWENTY_E2E_EMAIL and TWENTY_E2E_PASSWORD for local browser sign-in.');
+    const login = await fetch(`${E2E_TWENTY_URL}/metadata`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-twenty-session-cookie': '1', origin: E2E_TWENTY_URL },
+      body: JSON.stringify({
+        query: 'mutation ($email: String!, $password: String!) { signIn(email: $email, password: $password) { __typename } }',
+        variables: { email, password },
+      }),
+    });
+    const result = await login.json() as { errors?: unknown };
+    if (!login.ok || result.errors) throw new Error('Local browser sign-in failed. Check the E2E user credentials.');
+    cookies.push(...login.headers.getSetCookie().map((cookie) => cookie.split(';')[0]!));
+  }
+  const authorize = await fetch(`${E2E_TWENTY_URL}/auth/apps/authorize?${query}`, {
+    redirect: 'manual', headers: { cookie: cookies.join('; '), 'x-twenty-session-cookie': '1', origin: E2E_TWENTY_URL },
+  });
+  cookies.push(...authorize.headers.getSetCookie().map((cookie) => cookie.split(';')[0]!));
   const toSimulator = authorize.headers.get('location') ?? '';
   if (!toSimulator.startsWith(`${SIM_URL}/oauth/authorize?`)) {
     throw new Error(`Twenty did not redirect to the simulator (status ${authorize.status}, ${redirectSummary(toSimulator)}).`);
@@ -159,10 +180,12 @@ export const connectAssinafy = async (app: E2eApp, visibility: 'user' | 'workspa
   if (consent.status !== 302 || !toCallback.startsWith(`${E2E_TWENTY_URL}/auth/apps/callback?code=`)) {
     throw new Error(`The simulator did not approve (status ${consent.status}, ${redirectSummary(toCallback)}).`);
   }
-  const callback = await fetch(toCallback, { redirect: 'manual' });
+  const callback = await fetch(toCallback, {
+    redirect: 'manual', headers: { cookie: cookies.join('; '), 'x-twenty-session-cookie': '1', origin: E2E_TWENTY_URL },
+  });
   const landing = callback.headers.get('location') ?? '';
   if (landing.includes('errorMessage')) {
-    throw new Error(`Twenty refused the callback: ${decodeURIComponent(new URL(landing).searchParams.get('errorMessage') ?? '')}`);
+    throw new Error(`Twenty refused the callback (${redirectSummary(landing)}).`);
   }
   const [created] = (
     await poll(

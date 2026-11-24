@@ -1,4 +1,9 @@
 export const ASSINAFY_CONNECTION_PROVIDER_NAME = 'assinafy';
+export const ASSINAFY_PERSONAL_CONNECTION_PROVIDER_NAME = 'assinafy-personal';
+export const ASSINAFY_CONNECTION_PROVIDER_NAMES: readonly string[] = [
+  ASSINAFY_CONNECTION_PROVIDER_NAME,
+  ASSINAFY_PERSONAL_CONNECTION_PROVIDER_NAME,
+];
 
 export const ASSINAFY_API_BASE_URL = 'https://api.assinafy.com.br/v1';
 

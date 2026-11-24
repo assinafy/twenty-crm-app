@@ -8,7 +8,7 @@ import { CRON_REWRITE, ENDPOINT_REWRITES } from 'src/__tests__/e2e/e2e-constants
 
 const EXCLUDED_TOP_LEVEL = new Set(['node_modules', '.git', '.twenty', 'coverage', '.env']);
 
-// Copies the app to a temporary folder, points only that copy's three Assinafy endpoints at the simulator and parks its
+// Copies the app to a temporary folder, points its Assinafy endpoints at the simulator and parks its
 // scheduled sync. The repository (and anything published from it) keeps the production values; each literal must be
 // found exactly once.
 export const createSimulationCopy = async (appPath: string): Promise<string> => {
@@ -22,6 +22,11 @@ export const createSimulationCopy = async (appPath: string): Promise<string> => 
 
     await rewriteExactlyOnce(copyPath, 'src/constants/assinafy.ts', ENDPOINT_REWRITES);
     await rewriteExactlyOnce(copyPath, 'src/logic-functions/sync-assinafy-documents.logic-function.ts', [CRON_REWRITE]);
+    // Registration requires HTTPS; the simulator delivers this exact local test route over HTTP.
+    await rewriteExactlyOnce(copyPath, 'src/utils/get-webhook-route.util.ts', [{
+      from: 'const functionsUrl = process.env.TWENTY_FUNCTIONS_URL?.trim();',
+      to: "const functionsUrl = 'https://localhost:2021/s';",
+    }]);
     return copyPath;
   } catch (error) {
     await rm(copyPath, { recursive: true, force: true });

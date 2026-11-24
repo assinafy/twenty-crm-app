@@ -181,6 +181,7 @@ describe('API key credential through the simulator', () => {
     it('/documents/cancel cancels the request in Assinafy and on the record', async () => {
       const cancelMark = await simulator.mark();
       const documentId = sent.prepared.assinafyDocumentId ?? '';
+      await waitUntilProcessed(documentId, 'pending_signature');
       const cancelled = await callRoute<DocumentSummary>('/s/assinafy/documents/cancel', token, {
         documentRecordId: sent.summary.documentRecordId,
       });

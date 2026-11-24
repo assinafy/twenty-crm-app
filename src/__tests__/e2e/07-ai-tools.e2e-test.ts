@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { sendPdf } from 'src/__tests__/e2e/e2e-flows';
+import { sendPdf, waitUntilProcessed } from 'src/__tests__/e2e/e2e-flows';
 import { clearApiKey, type E2eApp, findE2eApp, frontEndToken, useSimulatorApiKey } from 'src/__tests__/e2e/e2e-twenty';
 import { simulator } from 'src/__tests__/e2e/simulator-client';
 import { createCrmFixtures, type CrmFixtures } from 'src/__tests__/integration/crm-fixtures';
@@ -101,6 +101,7 @@ describe('AI tools', () => {
       `/v1/documents/${prepared.assinafyDocumentId}`,
     );
 
+    await waitUntilProcessed(prepared.assinafyDocumentId ?? '', 'pending_signature');
     expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

@@ -125,15 +125,15 @@ describe('install of the simulation build', () => {
     expect((await shared.text()).length).toBeGreaterThan(1_000);
   });
 
-  it('declares the Assinafy connection provider, pointed at the simulator, with no OAuth client configured yet', async () => {
+  it('declares both Assinafy connection providers, pointed at the simulator, with no OAuth client configured yet', async () => {
     const { applicationConnectionProviders } = await graphql<{
-      applicationConnectionProviders: Array<{ name: string; oauth: { scopes: string[]; isClientCredentialsConfigured: boolean } }>;
-    }>('metadata', 'query ($id: UUID!) { applicationConnectionProviders(applicationId: $id) { name oauth { scopes isClientCredentialsConfigured } } }', {
+      applicationConnectionProviders: Array<{ name: string; scope: string; oauth: { scopes: string[]; isClientCredentialsConfigured: boolean } }>;
+    }>('metadata', 'query ($id: UUID!) { applicationConnectionProviders(applicationId: $id) { name scope oauth { scopes isClientCredentialsConfigured } } }', {
       id: app.id,
     });
-    expect(applicationConnectionProviders).toEqual([
-      {
-        name: 'assinafy',
+    expect(applicationConnectionProviders.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual(
+      [{ name: 'assinafy', scope: 'WORKSPACE' }, { name: 'assinafy-personal', scope: 'USER' }].map((provider) => ({
+        ...provider,
         oauth: {
           scopes: [
             'documents:read',
@@ -146,8 +146,8 @@ describe('install of the simulation build', () => {
           ],
           isClientCredentialsConfigured: false,
         },
-      },
-    ]);
+      })),
+    );
     const [provider] = await appRows<{ oauthConfig: Record<string, unknown> }>(app.id, 'connectionProvider', '"oauthConfig"');
     expect(provider?.oauthConfig).toMatchObject({
       authorizationEndpoint: `${SIM_URL}/oauth/authorize`,

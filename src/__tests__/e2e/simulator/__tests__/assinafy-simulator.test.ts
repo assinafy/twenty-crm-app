@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssinafyClient, WebhookVerifier } from '@assinafy/sdk';
 
@@ -854,6 +854,20 @@ describe('webhook endpoints', () => {
     } finally {
       await new Promise((resolve) => receiver.close(resolve));
     }
+  });
+
+  it('delivers the registered HTTPS test route to the local HTTP server without changing its token', async () => {
+    const registered = 'https://localhost:2021/s/assinafy/webhook?token=test-token';
+    await create({ ...endpointBody, url: registered, signing_enabled: true });
+    const originalFetch = globalThis.fetch;
+    const delivery = vi.fn<() => Promise<Response>>(() => Promise.resolve(new Response('accepted', { status: 202 })));
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) =>
+      String(input) === registered.replace('https:', 'http:') ? delivery() : originalFetch(input, init),
+    );
+
+    const { body } = await admin('POST', '/webhooks/deliver', { event: 'document_ready', documentId: 'doc-1' });
+    expect(body.results).toEqual([{ endpointId: expect.any(String), status: 202, body: 'accepted' }]);
+    expect(delivery).toHaveBeenCalledOnce();
   });
 
   it('reports an endpoint it cannot reach with status 0', async () => {

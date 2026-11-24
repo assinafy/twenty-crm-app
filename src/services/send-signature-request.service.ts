@@ -261,7 +261,7 @@ export const sendSignatureRequest = async (
       personId: record.objectNameSingular === 'person' ? record.id : null,
       companyId: record.objectNameSingular === 'company' ? record.id : null,
       opportunityId: record.objectNameSingular === 'opportunity' ? record.id : null,
-    });
+    }, ctx.appCore);
   } catch (error) {
     // Checked before anything billable ran: nothing was sent, so the member gets a definite answer.
     if (isPermissionDenied(error)) {

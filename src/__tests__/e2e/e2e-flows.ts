@@ -124,9 +124,9 @@ export const patchPendingUpload = async (applicationId: string, documentId: stri
 
 // Assinafy refuses to delete an upload it is still processing (the app then leaves it to the purge); tests that expect
 // an immediate delete wait for the processing to end.
-export const waitUntilProcessed = (documentId: string) =>
+export const waitUntilProcessed = (documentId: string, expectedStatus = 'metadata_ready') =>
   poll(
     () => simulator.documentStatus(inject('simApiKey'), documentId),
-    (status) => status === 'metadata_ready',
+    (status) => status === expectedStatus,
     { timeoutMs: 90_000, intervalMs: 2_000, label: 'Assinafy to process the upload' },
   );

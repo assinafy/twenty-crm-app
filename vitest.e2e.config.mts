@@ -10,10 +10,10 @@ const TWENTY_API_URL = process.env.TWENTY_API_URL ?? 'http://localhost:2021';
 // Test credentials are explicit; the CLI no longer exports a seeded workspace key.
 const TWENTY_API_KEY = process.env.TWENTY_API_KEY ?? '';
 const TWENTY_USER_ACCESS_TOKEN = process.env.TWENTY_USER_ACCESS_TOKEN ?? '';
-const assinafyEnv = loadEnv('e2e', process.cwd(), 'ASSINAFY_');
+const testEnv = loadEnv('e2e', process.cwd(), ['ASSINAFY_', 'TWENTY_E2E_']);
 
 // globalSetup reads process.env; test.env only reaches the workers.
-Object.assign(process.env, { TWENTY_API_URL, TWENTY_API_KEY }, assinafyEnv);
+Object.assign(process.env, { TWENTY_API_URL, TWENTY_API_KEY }, testEnv);
 
 // Scenarios build on each other (install, credentials, uninstall, reinstall), so files run one at a time by name.
 class ByNameSequencer extends BaseSequencer {
@@ -32,6 +32,6 @@ export default defineConfig({
     sequence: { sequencer: ByNameSequencer },
     globalSetup: ['src/__tests__/e2e/global-setup.ts'],
     reporters: ['verbose'],
-    env: { ...assinafyEnv, TWENTY_API_URL, TWENTY_API_KEY, TWENTY_USER_ACCESS_TOKEN },
+    env: { ...testEnv, TWENTY_API_URL, TWENTY_API_KEY, TWENTY_USER_ACCESS_TOKEN },
   },
 });

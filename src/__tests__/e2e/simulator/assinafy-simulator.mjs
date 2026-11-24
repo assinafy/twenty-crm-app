@@ -514,7 +514,10 @@ export const createSimulator = (options) => {
         headers['webhook-signature'] = `v1,${createHmac('sha256', key).update(`${messageId}.${timestamp}.${rawBody}`).digest('base64')}`;
       }
       try {
-        const response = await fetch(endpoint.url, { method: 'POST', headers, body: rawBody });
+        // Only the isolated Twenty test route substitutes HTTP for the registered HTTPS URL.
+        const target = new URL(endpoint.url);
+        if (target.origin === 'https://localhost:2021' && target.pathname === '/s/assinafy/webhook') target.protocol = 'http:';
+        const response = await fetch(target, { method: 'POST', headers, body: rawBody });
         results.push({ endpointId: endpoint.id, status: response.status, body: await response.text() });
       } catch {
         results.push({ endpointId: endpoint.id, status: 0, body: '' });

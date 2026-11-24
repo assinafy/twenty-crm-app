@@ -5,12 +5,12 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@assinafy/sdk@npm:3.0.2":
-  version: 3.0.2
-  resolution: "@assinafy/sdk@npm:3.0.2"
+"@assinafy/sdk@npm:3.1.0":
+  version: 3.1.0
+  resolution: "@assinafy/sdk@npm:3.1.0"
   dependencies:
-    axios: "npm:^1.21.0"
-  checksum: 10c0/09efac69db9559b9c76d6228b10419baf3edec479903f5bff57d130cfbb1e64104331bc79ae32ed32bea1d17b1dbe1d9e6f50887a6a3d02de6d9313b9bea2fa9
+    axios: "npm:^1.21.1"
+  checksum: 10c0/68d895d37d2c11d33422d67c519e6b0c9cce4895c84ceaf42fce150d94b38710944a7f854465fe876c36036c3d041b19ea58eb918d87cbb0ebe6a6050593b934
   languageName: node
   linkType: hard
 
@@ -18,7 +18,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@assinafy/twenty-app@workspace:."
   dependencies:
-    "@assinafy/sdk": "npm:3.0.2"
+    "@assinafy/sdk": "npm:3.1.0"
     "@types/node": "npm:^26.6.6"
     "@types/react": "npm:^19.3.0"
     "@vitest/coverage-v8": "npm:^5.1.0"
@@ -957,15 +957,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^1.21.0":
-  version: 1.21.0
-  resolution: "axios@npm:1.21.0"
+"axios@npm:^1.21.1":
+  version: 1.21.1
+  resolution: "axios@npm:1.21.1"
   dependencies:
-    follow-redirects: "npm:^1.16.0"
+    follow-redirects: "npm:^1.16.2"
     form-data: "npm:^4.0.6"
     https-proxy-agent: "npm:^5.0.1"
     proxy-from-env: "npm:^2.1.0"
-  checksum: 10c0/adaf1e81762aa7476b95a588f173796e9251a2683c1ffc3e2dfb3ae705c4f629976ef05ded4e7a513832214072058d480fb0bc7e46fe819621909a70f9571ed2
+  checksum: 10c0/8f0375ff53f1a8edfaadf6259559bb1d8b03daeeb2c4faf550752dac203508803f2430ff8cfe9bfcecbc22d2b8a9ae7a4021f3fc0307c571cbd3177dc5f127eb
   languageName: node
   linkType: hard
 
@@ -1291,13 +1291,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"follow-redirects@npm:^1.16.0":
-  version: 1.16.2
-  resolution: "follow-redirects@npm:1.16.2"
+"follow-redirects@npm:^1.16.2":
+  version: 1.16.3
+  resolution: "follow-redirects@npm:1.16.3"
   peerDependenciesMeta:
     debug:
       optional: true
-  checksum: 10c0/ff38c8ceb904e505021057f58d395ea5f2e7c34257032960a76b21df1726395ce753f5678b6ee3b15210a557277c00b2607c67b682ee4dec1f33cb5147e08e90
+  checksum: 10c0/0ad440d1d921ce8d7e8cbb3a2f25a15e682086209eb49a84cf2f1d5960d0f238b697d5613893f72e7deb9c915f0bc4c7924f04a0e0c5544b8b7d3b797af5121d
   languageName: node
   linkType: hard
 

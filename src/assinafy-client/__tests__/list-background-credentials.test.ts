@@ -36,7 +36,7 @@ describe('listBackgroundCredentials', () => {
       { kind: 'apiKey', apiKey: API_KEY, configuredAccountId: 'acc-1' },
       { kind: 'shared', connectionId: 'shared', accessToken: LEAK_SENTINELS[0], scopes: ['documents:read'] },
     ]);
-    expect(list).toHaveBeenCalledExactlyOnceWith({ providerName: 'assinafy', visibility: 'workspace' });
+    expect(list).toHaveBeenCalledExactlyOnceWith({ visibility: 'workspace' });
     expect(detect).toHaveBeenCalledExactlyOnceWith(
       ['failed', 'personal', 'shared'].map((id) => expect.objectContaining({ id })),
     );

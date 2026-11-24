@@ -8,6 +8,13 @@ describe('isUsableConnection', () => {
     expect(isUsableConnection(buildAppConnection({ userWorkspaceId: 'member-1' }), 'member-1')).toBe(true);
   });
 
+  it('accepts the personal provider only for its owner', () => {
+    const personal = buildAppConnection({ providerName: 'assinafy-personal', userWorkspaceId: 'member-1' });
+    expect(isUsableConnection(personal, 'member-1')).toBe(true);
+    expect(isUsableConnection(personal, 'member-2')).toBe(false);
+    expect(isUsableConnection(personal, null)).toBe(false);
+  });
+
   it('rejects another member personal connection', () => {
     expect(isUsableConnection(buildAppConnection({ userWorkspaceId: 'member-2' }), 'member-1')).toBe(false);
   });
