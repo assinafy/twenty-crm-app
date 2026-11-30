@@ -175,7 +175,10 @@ describe('receiveAssinafyWebhookHandler', () => {
     )).resolves.toBe('failed');
 
     expect(syncAssinafyDocument).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: sync failed', { code: 'RATE_LIMITED' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: sync failed', {
+      code: 'RATE_LIMITED',
+      name: 'AppFailure',
+    });
   });
 
   it('treats a delivery without an event name as a signature refresh', async () => {
@@ -205,7 +208,10 @@ describe('receiveAssinafyWebhookHandler', () => {
     await expect(receiveAssinafyWebhookHandler(delivery(eventBody(), options), buildContext())).resolves.toBe('unauthorized');
 
     expect(findAssinafyDocuments).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: delivery refused', { code: 'UNAUTHORIZED' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: delivery refused', {
+      code: 'UNAUTHORIZED',
+      name: 'AppFailure',
+    });
   });
 
   it.each([
@@ -234,13 +240,19 @@ describe('receiveAssinafyWebhookHandler', () => {
 
     await expect(receiveAssinafyWebhookHandler(delivery(eventBody()), buildContext())).resolves.toBe('failed');
     expect(syncAssinafyDocument).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: no credential', { code: 'NO_CREDENTIAL' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: no credential', {
+      code: 'NO_CREDENTIAL',
+      name: 'AppFailure',
+    });
   });
 
   it('logs a failed sync and leaves the document to the periodic sync', async () => {
     vi.mocked(syncAssinafyDocument).mockRejectedValue(new AppFailure('RATE_LIMITED', 'Slow down'));
 
     await expect(receiveAssinafyWebhookHandler(delivery(eventBody()), buildContext())).resolves.toBe('failed');
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: sync failed', { code: 'RATE_LIMITED' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] receive-assinafy-webhook: sync failed', {
+      code: 'RATE_LIMITED',
+      name: 'AppFailure',
+    });
   });
 });

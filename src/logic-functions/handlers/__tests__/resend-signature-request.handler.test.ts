@@ -286,6 +286,7 @@ describe('resendSignatureRequestHandler', () => {
       expect(resendNotification).toHaveBeenCalledTimes(1);
       expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('refresh after resend failed'), {
         code: 'PROVIDER_UNAVAILABLE',
+        name: 'ApiError',
       });
     });
   });

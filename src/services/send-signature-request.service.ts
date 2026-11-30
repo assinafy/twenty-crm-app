@@ -178,6 +178,7 @@ const recordDelivery = async (
     } catch (error) {
       console.error('[assinafy] recording a sent signature request failed', {
         attempt,
+        code: 'INTERNAL',
         name: errorName(error),
       });
     }

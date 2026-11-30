@@ -8,6 +8,7 @@ import { revokeAssinafyGrant } from 'src/assinafy-client/revoke-assinafy-grant';
 import { toOAuthCredential } from 'src/assinafy-client/to-oauth-credential';
 import { reconcileWebhookEndpoints } from 'src/services/reconcile-webhook-endpoints.service';
 import { type CreateAssinafyClient } from 'src/types/create-assinafy-client';
+import { errorName } from 'src/utils/error-name.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
 // Uninstalling drops connections by database cascade without running the disconnect hook, so every access token
@@ -22,7 +23,7 @@ export const uninstallHandler = async (
   createClient: CreateAssinafyClient = createAssinafyClient,
 ): Promise<void> => {
   if (context?.userWorkspaceId) {
-    console.warn('[assinafy] uninstall: member-triggered run ignored', { code: 'FORBIDDEN' });
+    console.warn('[assinafy] uninstall: member-triggered run ignored', { code: 'FORBIDDEN', name: 'AppFailure' });
     return;
   }
 
@@ -34,7 +35,10 @@ export const uninstallHandler = async (
     const credentials = [...(apiKey ? [apiKey] : []), ...connections.map(toOAuthCredential)];
     await reconcileWebhookEndpoints(await resolveBackgroundAccounts('uninstall', credentials, createClient), null);
   } catch (error) {
-    console.warn('[assinafy] uninstall: webhook endpoints not removed', { code: toAppError(error, 'mutation').code });
+    console.warn('[assinafy] uninstall: webhook endpoints not removed', {
+      code: toAppError(error, 'mutation').code,
+      name: errorName(error),
+    });
   }
 
   await Promise.all(

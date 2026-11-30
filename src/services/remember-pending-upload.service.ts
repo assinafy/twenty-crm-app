@@ -20,11 +20,13 @@ export const rememberPendingUpload = async (
       console.warn('[assinafy] rememberPendingUpload evicted entries', {
         code: 'PENDING_UPLOADS_EVICTED',
         count: merged.length - MAX_PENDING_UPLOADS,
+        name: 'CapacityLimit',
       });
     }
     await kv.set(KV_PENDING_UPLOADS, merged.slice(-MAX_PENDING_UPLOADS));
   } catch (error) {
     console.warn('[assinafy] rememberPendingUpload failed', {
+      code: 'INTERNAL',
       name: errorName(error),
     });
   }

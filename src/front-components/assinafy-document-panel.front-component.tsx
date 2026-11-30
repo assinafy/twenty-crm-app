@@ -126,7 +126,7 @@ const DocumentPanel = ({ recordId }: { recordId: string }) => {
         }
       },
       (failure: unknown) => {
-        console.error('[assinafy] loading the document failed', { name: errorName(failure) });
+        console.error('[assinafy] loading the document failed', { code: 'INTERNAL', name: errorName(failure) });
 
         if (active) {
           setLoadError(toLoadError(failure));

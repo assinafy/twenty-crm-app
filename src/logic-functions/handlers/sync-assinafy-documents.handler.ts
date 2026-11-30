@@ -13,13 +13,17 @@ import { syncAssinafyContract } from 'src/services/sync-assinafy-contract.servic
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type HandlerContext } from 'src/types/handler-context';
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
+import { errorName } from 'src/utils/error-name.util';
 import { readWebhookEmail } from 'src/utils/read-webhook-email.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
 type SyncRunCounts = { found: number; synced: number; failed: number; skipped: number; purged: number };
 
 const warn = (event: string, error: unknown): void => {
-  console.warn(`[assinafy] sync-assinafy-documents: ${event}`, { code: toAppError(error, 'read').code });
+  console.warn(`[assinafy] sync-assinafy-documents: ${event}`, {
+    code: toAppError(error, 'read').code,
+    name: errorName(error),
+  });
 };
 
 export const syncAssinafyDocumentsHandler = async (ctx: HandlerContext): Promise<SyncRunCounts> => {

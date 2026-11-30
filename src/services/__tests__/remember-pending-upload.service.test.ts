@@ -57,6 +57,7 @@ describe('rememberPendingUpload', () => {
     expect(console.warn).toHaveBeenCalledWith('[assinafy] rememberPendingUpload evicted entries', {
       code: 'PENDING_UPLOADS_EVICTED',
       count: 1,
+      name: 'CapacityLimit',
     });
   });
 
@@ -79,6 +80,6 @@ describe('rememberPendingUpload', () => {
     kv.set.mockRejectedValueOnce(error);
 
     await expect(rememberPendingUpload(upload('doc-1'), NOW)).resolves.toBeUndefined();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] rememberPendingUpload failed', { name });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] rememberPendingUpload failed', { code: 'INTERNAL', name });
   });
 });

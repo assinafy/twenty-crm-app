@@ -113,7 +113,10 @@ describe('syncAssinafyDocumentsHandler', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await expect(syncAssinafyDocumentsHandler(buildContext({ userWorkspaceId: null }))).resolves.toMatchObject({ found: 0 });
-    expect(warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: webhooks failed', { code: 'PROVIDER_UNAVAILABLE' });
+    expect(warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: webhooks failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'AppFailure',
+    });
   });
 
   it('returns early without listing credentials or purging when nothing needs a sync', async () => {
@@ -231,6 +234,7 @@ describe('syncAssinafyDocumentsHandler', () => {
     await expect(syncAssinafyDocumentsHandler(buildContext())).resolves.toMatchObject({ synced: 1, skipped: 1 });
     expect(console.warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: credential skipped', {
       code: 'RECONNECT_REQUIRED',
+      name: 'AppFailure',
     });
     expect(purge).toHaveBeenCalledWith([sharedAccount], NOW, expect.anything());
   });
@@ -259,9 +263,11 @@ describe('syncAssinafyDocumentsHandler', () => {
     expect(sync).toHaveBeenCalledTimes(2);
     expect(console.warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: record failed', {
       code: 'PROVIDER_UNAVAILABLE',
+      name: 'AppFailure',
     });
     expect(console.warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: record failed', {
       code: 'INTERNAL',
+      name: 'Error',
     });
   });
 
@@ -346,6 +352,9 @@ describe('syncAssinafyDocumentsHandler', () => {
     await expect(syncAssinafyDocumentsHandler(buildContext())).resolves.toMatchObject({ found: 3, synced: 2, failed: 1 });
 
     expect(sync).toHaveBeenCalledTimes(2);
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: record failed', { code: 'RATE_LIMITED' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] sync-assinafy-documents: record failed', {
+      code: 'RATE_LIMITED',
+      name: 'AppFailure',
+    });
   });
 });

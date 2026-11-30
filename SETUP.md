@@ -361,7 +361,7 @@ Notification delivery state follows the most recently sent invitation. A delayed
 
 `pending_identity_review` maps to `PENDING_IDENTITY_REVIEW` until the account approves or declines the biometric review in Assinafy. The five identity-verification/review events trigger the same document re-read as signature events.
 
-Cancellation is available in `PENDING_SIGNATURE` and `PENDING_IDENTITY_REVIEW`. The member must have update permission; the handler uses `documents.delete` and preserves provider refusals if the document cannot be cancelled. Resends remain limited to pending signatures whose signer was notified and has not completed.
+Cancellation is available in `PENDING_SIGNATURE` and `PENDING_IDENTITY_REVIEW`. The member must have update permission; the handler calls `PUT /documents/{documentId}/cancel`, keeps the provider document and preserves provider refusals if it cannot be cancelled. Resends remain limited to pending signatures whose signer was notified and has not completed.
 
 ```text
 send ──► SENDING ──► PENDING_SIGNATURE ──► CERTIFICATING ──► CERTIFICATED
@@ -427,7 +427,7 @@ The route is `getWebhookRoute()`: `TWENTY_FUNCTIONS_URL` when Twenty sets it, el
 
 `assinafy-webhook` (`POST /s/assinafy/webhook`, `isAuthRequired: false`, forwarding `webhook-id`, `webhook-timestamp` and `webhook-signature`) finds the stored endpoint whose token matches the `token` query parameter (constant-time comparison) and, for a signed endpoint, verifies the signature over the raw body with `WebhookVerifier.verifySignature` (five-minute tolerance). Anything else answers 401 `unauthorized` before any read. An authenticated event whose `account_id` is the endpoint's workspace and whose `object` is a `Document` re-reads the matching record, as the application and with the background credential of that workspace. Contract events use `syncAssinafyContract`, including records with final signature statuses; other events use `syncAssinafyDocument` and skip final signature records. Unknown documents, documents of another workspace and unsupported object types answer 200 `ignored`. The event type selects the read; payload terms and other body data are never trusted or stored. A failed re-read logs its code and answers 200 `failed`: Assinafy does not retry it, and the cron picks up already tracked records as usual. If the first contract event could not be read, opening the contract panel discovers it. The route's workspace comes from the request host, so on a self-hosted server with several workspaces and no per-workspace domains a delivery can reach a workspace that does not hold its token and is refused.
 
-The app subscribes to the ten signature and identity events in `WEBHOOK_EVENTS`, plus eight contract events: `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Reconciliation updates subscriptions on existing app endpoints. Each contract event identifies its document in `object.id`; the app reads only that document's terms, without copying related documents.
+The app subscribes to the twelve signature, delivery, expiration and identity events in `WEBHOOK_EVENTS`, plus eight contract events: `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Reconciliation updates subscriptions on existing app endpoints. Each contract event identifies its document in `object.id`; the app reads only that document's terms, without copying related documents.
 
 ## Assinafy API usage
 
@@ -448,7 +448,8 @@ Production endpoints only: `https://api.assinafy.com.br/v1` and `https://auth.as
 | Estimate a resend | `assignments.estimateResendCost()` | `POST /documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/estimate-resend-cost` | `documents:write`* |
 | Resend an invitation (billable) | `assignments.resendNotification()` | `PUT /documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend` | `documents:write` |
 | Download signed PDFs | `documents.download(id, 'certificated' \| 'pades')` | `GET /documents/{documentId}/download/{artifact}` | `documents:read` |
-| Cancel a request, discard or purge an upload | `documents.delete()` | `DELETE /documents/{documentId}` | `documents:write` |
+| Cancel a request and retain its provider files and history | `getAxiosInstance().put()` until the SDK publishes `documents.cancel()` | `PUT /documents/{documentId}/cancel` | `documents:write` |
+| Discard or purge an unsent upload | `documents.delete()` | `DELETE /documents/{documentId}` | `documents:write` |
 | Read contract terms | `contracts.get()` | `GET /accounts/{accountId}/documents/{documentId}/contract` | `documents:read` |
 | Save root contract terms | `contracts.set()` | `PUT /accounts/{accountId}/documents/{documentId}/contract` | `documents:write` |
 | Renew the contract | `contracts.renew()` | `POST /accounts/{accountId}/documents/{documentId}/contract/renew` | `documents:write` |

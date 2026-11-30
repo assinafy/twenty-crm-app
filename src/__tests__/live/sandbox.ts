@@ -81,5 +81,5 @@ export const report = (label: string, value: unknown): void => {
       text = text.replaceAll(secret.trim(), `[${name}]`);
     }
   }
-  console.log(`[assinafy-live] ${label}: ${text}`);
+  process.stdout.write(`[assinafy-live] ${label}: ${text}\n`);
 };

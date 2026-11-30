@@ -364,6 +364,7 @@ describe('sendForSignatureWorkflowHandler', () => {
     expect(output.errorCode).toBe('COST_LIMIT_EXCEEDED');
     expect(console.warn).toHaveBeenCalledWith('[assinafy] send-for-signature-workflow cleanup failed', {
       code: 'PROVIDER_UNAVAILABLE',
+      name: 'AppFailure',
     });
   });
 
@@ -380,6 +381,7 @@ describe('sendForSignatureWorkflowHandler', () => {
 
     expect(console.warn).toHaveBeenCalledWith('[assinafy] send-for-signature-workflow cleanup failed', {
       code: 'INTERNAL',
+      name: 'Error',
     });
   });
 

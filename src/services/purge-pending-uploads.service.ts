@@ -38,7 +38,10 @@ const purgeEntry = async (
       // 400: Assinafy cannot delete the upload yet (still processing); a later run retries until the max age.
       if (error.statusCode === 400) return 'retry';
     }
-    console.warn('[assinafy] purging a pending upload failed', { code: toAppError(error, 'mutation').code });
+    console.warn('[assinafy] purging a pending upload failed', {
+      code: toAppError(error, 'mutation').code,
+      name: errorName(error),
+    });
     return 'retry';
   }
 };
@@ -84,7 +87,7 @@ export const purgePendingUploads = async (
     }
     return deleted;
   } catch (error) {
-    console.warn('[assinafy] purgePendingUploads failed', { name: errorName(error) });
+    console.warn('[assinafy] purgePendingUploads failed', { code: 'INTERNAL', name: errorName(error) });
     return 0;
   }
 };

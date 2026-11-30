@@ -25,6 +25,9 @@ describe('resolveBackgroundAccounts', () => {
     ]);
     expect(resolveCredentialAccount).toHaveBeenNthCalledWith(1, apiKeyCredential, createClient);
     expect(resolveCredentialAccount).toHaveBeenNthCalledWith(2, sharedCredential, createClient);
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] cron: credential skipped', { code: 'RECONNECT_REQUIRED' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] cron: credential skipped', {
+      code: 'RECONNECT_REQUIRED',
+      name: 'AppFailure',
+    });
   });
 });

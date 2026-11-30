@@ -61,6 +61,7 @@ const flag = async (connectionId: string): Promise<Outcome> => {
   } catch (error) {
     if (isNotFound(error)) return 'gone';
     console.warn('[assinafy] reporting an expired connection failed', {
+      code: 'PROVIDER_UNAVAILABLE',
       name: errorName(error),
     });
     return 'failing';
@@ -100,6 +101,7 @@ export const detectExpiredConnections = async (
     if (canonical(next) !== canonical(stored)) await kv.set(KV_KNOWN_CONNECTION_IDS, next);
   } catch (error) {
     console.warn('[assinafy] detectExpiredConnections failed', {
+      code: 'PROVIDER_UNAVAILABLE',
       name: errorName(error),
     });
   }

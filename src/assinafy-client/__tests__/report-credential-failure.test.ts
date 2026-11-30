@@ -92,13 +92,19 @@ describe('reportCredentialFailure', () => {
     await expect(
       reportCredentialFailure(oauth(), new AppFailure('RECONNECT_REQUIRED', 'Rejected')),
     ).resolves.toBeUndefined();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] reportConnectionAuthFailure failed', { name: 'Error' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] reportConnectionAuthFailure failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'Error',
+    });
   });
 
   it('logs the type of a non-Error rejection', async () => {
     report.mockRejectedValue('offline');
 
     await reportCredentialFailure(oauth(), new AppFailure('RECONNECT_REQUIRED', 'Rejected'));
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] reportConnectionAuthFailure failed', { name: 'string' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] reportConnectionAuthFailure failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'string',
+    });
   });
 });

@@ -1,14 +1,14 @@
 # Assinafy API integration reference
 
-This reference covers every Assinafy SDK method called by the shipped Twenty app, plus the OAuth token endpoint handled by Twenty. The full SDK resource reference for operations outside this app is available in [the official TypeScript SDK documentation](https://github.com/assinafy/typescript-sdk/tree/main/docs). Use the [live Assinafy API reference](https://api.assinafy.com.br/v1/docs) and [OpenAPI document](https://api.assinafy.com.br/v1/docs/openapi.json) as the contract authority.
+This reference covers every Assinafy SDK method and direct Assinafy endpoint called by the shipped Twenty app, plus the OAuth token endpoint handled by Twenty. The full SDK resource reference for operations outside this app is available in [the official TypeScript SDK documentation](https://github.com/assinafy/typescript-sdk/tree/main/docs). Use the [live Assinafy API reference](https://api.assinafy.com.br/v1/docs) and [OpenAPI document](https://api.assinafy.com.br/v1/docs/openapi.json) as the contract authority.
 
 ## App coverage and function contracts
 
 ### Feature coverage
 
-The Twenty app sends individual PDFs and templates, follows signatures, stores signed files, and manages root contract terms. It reads amendments without editing them. Envelopes and embedded signing are available in the [production API](https://api.assinafy.com.br/v1/docs) and [staging API](https://api.angry-pisco.stage.assinafy.com.br/v1/docs), but this app exposes neither flow. Their SDK resources are `client.envelopes` and `client.embed`; the app never creates an envelope, sets `embedded`, changes embed origins or mints embed sessions. API response envelopes (`{ status, message, data }`) are unrelated to multi-document signing envelopes.
+The Twenty app sends individual PDFs and templates, follows signatures, stores signed files, and manages root contract terms. It reads amendments without editing them. Envelopes and embedded signing are available in the [production API](https://api.assinafy.com.br/v1/docs), but this app exposes neither flow. Their SDK resources are `client.envelopes` and `client.embed`; the app never creates an envelope, sets `embedded`, changes embed origins or mints embed sessions. API response envelopes (`{ status, message, data }`) are unrelated to multi-document signing envelopes.
 
-Envelope operations use `/accounts/{accountId}/envelopes`: list/create, `estimate-cost`, read/update/delete by envelope ID, activities, downloads, cancellation, invitation resend, and adding/removing documents. Embed configuration uses `/accounts/{accountId}/embed-origins`; sessions use `/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/embed-sessions`, and the signer exchanges its single-use token at `/embed/sessions/{token}/exchange`. Embed origin management requires an API key or user token; OAuth application tokens cannot access it. Embedded signing also requires the Embed plan feature and single-use sessions. These operations' complete payloads remain in the official API and SDK references. Staging-only scheduled sends, watchers, signer capacities and envelope resend estimates are outside the app's contract.
+Envelope operations use `/accounts/{accountId}/envelopes`: list/create, `estimate-cost`, read/update/delete by envelope ID, activities, downloads, cancellation, invitation resend, and adding/removing documents. Embed configuration uses `/accounts/{accountId}/embed-origins`; sessions use `/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/embed-sessions`, and the signer exchanges its single-use token at `/embed/sessions/{token}/exchange`. Embed origin management requires an API key or user token; OAuth application tokens cannot access it. Embedded signing also requires the Embed plan feature and single-use sessions. These operations' complete payloads remain in the official API and SDK references. Scheduled sends, watchers, signer capacities, notification history and envelope resend estimates are also outside the app's contract.
 
 OAuth connections use separate Twenty providers: `assinafy` has `WORKSPACE` scope and `assinafy-personal` has `USER` scope. Both request the same Assinafy permissions, use PKCE and form-encoded token exchange, and revoke available access tokens on disconnect. Personal credentials require their owner; background work uses shared credentials or the API key.
 
@@ -516,11 +516,129 @@ Responses:
 }
 ```
 
+### `getAxiosInstance().put('/documents/{documentId}/cancel')`
+
+`PUT /v1/documents/{documentId}/cancel`
+
+No body. Cancels a document in `pending_signature` or `pending_identity_review` without deleting its files, signers or history. It returns the cancelled document; the app needs only the successful status and then stores `CANCELLED`. The published SDK version does not yet expose `documents.cancel()`, so the app uses the SDK's configured Axios instance, validates the provider ID, preserves the OAuth challenge on errors and never retries this `PUT`. A 404 means the document is already gone. A 400 or 409 is re-synced before the app reports whether the state changed; `EnvelopeOpen` tells the member to cancel the envelope in Assinafy.
+
+Parameters:
+
+```json
+[
+  {
+    "$ref": "#/components/parameters/DocumentId"
+  }
+]
+```
+
+Responses:
+
+```json
+{
+  "200": {
+    "description": "The cancelled document",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "400": {
+    "description": "The document is not out for signature or held for an identity review.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 400
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Document must be on pending signature status."
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "403": {
+    "$ref": "#/components/responses/Forbidden",
+    "description": "With a user's token or key, a deactivated membership, a role or an OAuth scope refuses it."
+  },
+  "404": {
+    "$ref": "#/components/responses/NotFound"
+  },
+  "409": {
+    "description": "The document belongs to an open envelope (`EnvelopeOpen`), or every signer has signed it (`DocumentClosed`).",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 409
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "EnvelopeOpen",
+                    "DocumentClosed"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "401": {
+    "$ref": "#/components/responses/Unauthorized"
+  },
+  "500": {
+    "$ref": "#/components/responses/ServerError"
+  }
+}
+```
+
 ### `documents.delete(documentId)`
 
 `DELETE /v1/documents/{documentId}`
 
-No body. Returns void. For cancellation, 404 means already removed; 400 means Assinafy refused the operation. For draft cleanup, account, assignment, status and Twenty references are checked before deletion. Member discard only calls this method after the upload reaches 24 hours; earlier discards succeed while retaining the pending entry for the background purge. Member sends accept uploads younger than 23 hours, leaving one hour before deletion can start. Workflow cleanup of its own definite failed-send upload may delete immediately. Background cleanup requires an API key or shared connection; a personal-only upload can instead be discarded by its member after the TTL while tracked, or removed manually in Assinafy.
+No body. Returns void. This app uses deletion only for verified unsent draft cleanup; assigned documents use the cancellation endpoint above. Account, assignment, status and Twenty references are checked before deletion. Member discard only calls this method after the upload reaches 24 hours; earlier discards succeed while retaining the pending entry for the background purge. Member sends accept uploads younger than 23 hours, leaving one hour before deletion can start. Workflow cleanup of its own definite failed-send upload may delete immediately. Background cleanup requires an API key or shared connection; a personal-only upload can instead be discarded by its member after the TTL while tracked, or removed manually in Assinafy.
 
 Parameters:
 
@@ -6607,7 +6725,7 @@ Responses:
 
 ## Webhook deliveries
 
-Assinafy `POST`s every subscribed event to the endpoint URL, `<functions URL>/assinafy/webhook?token=<token>`, with the `schemas/WebhookEvent` body. Signature subscriptions are `signer_signed_document`, `signer_rejected_document`, `user_rejected_document`, `document_ready`, `document_processing_failed`, `signer_identity_verified`, `signer_identity_verification_failed`, `signer_identity_review_required`, `signer_identity_review_approved` and `signer_identity_review_rejected`. Contract subscriptions are `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Each has a `Document` as `object`.
+Assinafy `POST`s every subscribed event to the endpoint URL, `<functions URL>/assinafy/webhook?token=<token>`, with the `schemas/WebhookEvent` body. Signature, delivery and expiration subscriptions are `signer_signed_document`, `signer_rejected_document`, `user_rejected_document`, `document_ready`, `document_processing_failed`, `document_expired`, `signature_request_delivery_failed`, `signer_identity_verified`, `signer_identity_verification_failed`, `signer_identity_review_required`, `signer_identity_review_approved` and `signer_identity_review_rejected`. Contract subscriptions are `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Each has a `Document` as `object`.
 
 Signed endpoints add the Standard Webhooks headers below; the app verifies them with `WebhookVerifier.verifySignature(rawBody, headers)` (HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{rawBody}`, five-minute replay window). After authentication, the app reads only `account_id`, `event`, `object.type` and `object.id`. It finds the matching Twenty document in the endpoint's account and re-reads `contracts.get` for a contract event, or `documents.details` for a signature event. Contract events also refresh certificated and other final signature records. Payload terms, signer information and other body fields are never used or stored; duplicate deliveries only repeat the read. Existing endpoints on the app's own route acquire these subscriptions during reconciliation.
 

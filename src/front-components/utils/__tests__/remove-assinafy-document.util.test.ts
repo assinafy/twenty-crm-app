@@ -52,6 +52,7 @@ describe('removeAssinafyDocument', () => {
       message: '',
     });
     expect(log).toHaveBeenCalledWith('[assinafy] removing the document failed', {
+      code: 'INTERNAL',
       name: thrown instanceof Error ? thrown.name : typeof thrown,
     });
   });

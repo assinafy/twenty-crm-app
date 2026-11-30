@@ -29,7 +29,10 @@ export const onAssinafyDisconnectHandler = async (
   context?: Pick<LogicFunctionExecutionContext, 'userWorkspaceId'>,
 ): Promise<void> => {
   if (context?.userWorkspaceId) {
-    console.warn('[assinafy] on-assinafy-disconnect: member-triggered run ignored', { code: 'FORBIDDEN' });
+    console.warn('[assinafy] on-assinafy-disconnect: member-triggered run ignored', {
+      code: 'FORBIDDEN',
+      name: 'AppFailure',
+    });
     return;
   }
 

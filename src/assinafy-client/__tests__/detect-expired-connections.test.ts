@@ -203,7 +203,10 @@ describe('detectExpiredConnections', () => {
 
     await detectExpiredConnections(listed('c3'), minutesAfter(61));
 
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] reporting an expired connection failed', { name });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] reporting an expired connection failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name,
+    });
     expect(known()).toEqual({ c1: { missingSince: T0.toISOString() }, c3: { missingSince: null } });
   });
 
@@ -211,7 +214,10 @@ describe('detectExpiredConnections', () => {
     vi.mocked(kv.get).mockRejectedValueOnce(new TypeError('boom'));
 
     await expect(detectExpiredConnections(listed('c1'), T0)).resolves.toBeUndefined();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] detectExpiredConnections failed', { name: 'TypeError' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] detectExpiredConnections failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'TypeError',
+    });
   });
 
   it('logs non-error failures by type', async () => {
@@ -219,6 +225,9 @@ describe('detectExpiredConnections', () => {
 
     await detectExpiredConnections([], T0);
 
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] detectExpiredConnections failed', { name: 'string' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] detectExpiredConnections failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'string',
+    });
   });
 });

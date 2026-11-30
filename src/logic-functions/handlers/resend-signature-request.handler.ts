@@ -10,6 +10,7 @@ import { type ResendInput } from 'src/types/resend-input';
 import { AppFailure } from 'src/utils/app-failure.util';
 import { assertEstimateUnchanged } from 'src/utils/assert-estimate-unchanged.util';
 import { billable } from 'src/utils/billable.util';
+import { errorName } from 'src/utils/error-name.util';
 import { normalizeCostEstimate } from 'src/utils/normalize-cost-estimate.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 import { toDocumentSummary } from 'src/utils/to-document-summary.util';
@@ -64,6 +65,7 @@ export const resendSignatureRequestHandler = async (
   } catch (error) {
     console.warn('[assinafy] resend-signature-request: refresh after resend failed', {
       code: toAppError(error, 'read').code,
+      name: errorName(error),
     });
     return toDocumentSummary(record);
   }

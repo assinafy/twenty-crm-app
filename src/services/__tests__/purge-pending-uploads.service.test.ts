@@ -192,7 +192,10 @@ describe('purgePendingUploads', () => {
     await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(1);
 
     expect(store.get(KV_PENDING_UPLOADS)).toEqual([entry('doc-1')]);
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] purging a pending upload failed', { code });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] purging a pending upload failed', {
+      code,
+      name: expect.any(String),
+    });
   });
 
   it('keeps the upload when the Twenty check fails', async () => {
@@ -245,6 +248,6 @@ describe('purgePendingUploads', () => {
     kv.get.mockRejectedValueOnce(error);
 
     await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(0);
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] purgePendingUploads failed', { name });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] purgePendingUploads failed', { code: 'INTERNAL', name });
   });
 });

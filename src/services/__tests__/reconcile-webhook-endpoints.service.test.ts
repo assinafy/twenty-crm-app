@@ -167,6 +167,15 @@ describe('reconcileWebhookEndpoints', () => {
     expect(webhooks.createEndpoint).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores a legacy endpoint without a URL instead of aborting reconciliation', async () => {
+    const webhooks = buildWebhooks([remote({ id: 'legacy', url: null as never })]);
+
+    await reconcileWebhookEndpoints([account(webhooks)], EMAIL);
+
+    expect(webhooks.deleteEndpoint).not.toHaveBeenCalled();
+    expect(webhooks.createEndpoint).toHaveBeenCalledTimes(1);
+  });
+
   it('registers a new endpoint when the stored one was deleted in Assinafy', async () => {
     store.set(KV_WEBHOOK_ENDPOINTS, [stored()]);
     const webhooks = buildWebhooks([]);
@@ -204,8 +213,14 @@ describe('reconcileWebhookEndpoints', () => {
     await reconcileWebhookEndpoints([account(full), account(failing, 'acc-2')], EMAIL);
 
     expect(saved()).toEqual([stored({ accountId: 'acc-2' })]);
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: endpoint not reconciled', { code: 'FORBIDDEN' });
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: endpoint not reconciled', { code: 'PROVIDER_UNAVAILABLE' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: endpoint not reconciled', {
+      code: 'FORBIDDEN',
+      name: 'ApiError',
+    });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: endpoint not reconciled', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'ApiError',
+    });
   });
 
   it('does nothing without a functions URL to register', async () => {
@@ -216,6 +231,9 @@ describe('reconcileWebhookEndpoints', () => {
 
     expect(webhooks.listEndpoints).not.toHaveBeenCalled();
     expect(kv.set).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: no functions URL', { code: 'NO_WEBHOOK_URL' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] webhooks: no functions URL', {
+      code: 'NO_WEBHOOK_URL',
+      name: 'AppFailure',
+    });
   });
 });

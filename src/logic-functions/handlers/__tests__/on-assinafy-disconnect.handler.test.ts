@@ -77,6 +77,7 @@ describe('onAssinafyDisconnectHandler', () => {
     expect(revokeToken).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith('[assinafy] on-assinafy-disconnect: member-triggered run ignored', {
       code: 'FORBIDDEN',
+      name: 'AppFailure',
     });
   });
 
@@ -127,6 +128,7 @@ describe('onAssinafyDisconnectHandler', () => {
 
     await expect(onAssinafyDisconnectHandler(payload)).resolves.toBeUndefined();
     expect(console.warn).toHaveBeenCalledWith('[assinafy] on-assinafy-disconnect: revoke skipped', {
+      code: 'PROVIDER_UNAVAILABLE',
       name: expect.any(String),
     });
   });
@@ -145,6 +147,6 @@ describe('onAssinafyDisconnectHandler', () => {
 
     await onAssinafyDisconnectHandler(payload);
 
-    expect(console.warn).toHaveBeenCalledWith(expect.any(String), { name: 'string' });
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), { code: 'PROVIDER_UNAVAILABLE', name: 'string' });
   });
 });

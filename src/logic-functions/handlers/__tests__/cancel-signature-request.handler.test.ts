@@ -9,6 +9,7 @@ import { findAssinafyDocument } from 'src/data/find-assinafy-document';
 import { updateAssinafyDocument } from 'src/data/update-assinafy-document';
 import { cancelSignatureRequestHandler } from 'src/logic-functions/handlers/cancel-signature-request.handler';
 import { buildResolved, DOCUMENT_RECORD_ID } from 'src/logic-functions/handlers/__tests__/document-handler-fixtures';
+import { cancelAssinafyDocument } from 'src/services/cancel-assinafy-document.service';
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
 import { type MemberHandlerContext } from 'src/types/member-handler-context';
@@ -21,16 +22,19 @@ vi.mock('src/data/assert-can-update-assinafy-document', () => ({
 }));
 vi.mock('src/data/find-assinafy-document', () => ({ findAssinafyDocument: vi.fn<typeof findAssinafyDocument>() }));
 vi.mock('src/data/update-assinafy-document', () => ({ updateAssinafyDocument: vi.fn<typeof updateAssinafyDocument>() }));
+vi.mock('src/services/cancel-assinafy-document.service', () => ({
+  cancelAssinafyDocument: vi.fn<typeof cancelAssinafyDocument>(),
+}));
 vi.mock('src/services/sync-assinafy-document.service', () => ({ syncAssinafyDocument: vi.fn<typeof syncAssinafyDocument>() }));
 
 const assertCanUpdate = vi.mocked(assertCanUpdateAssinafyDocument);
 const findDocument = vi.mocked(findAssinafyDocument);
 const updateDocument = vi.mocked(updateAssinafyDocument);
 const selectCredential = vi.mocked(selectDocumentCredential);
+const cancelDocument = vi.mocked(cancelAssinafyDocument);
 const sync = vi.mocked(syncAssinafyDocument);
 
-const deleteDocument = vi.fn<(documentId: string) => Promise<void>>();
-const resolved = buildResolved({ documents: { delete: deleteDocument } });
+const resolved = buildResolved();
 const input = { documentRecordId: DOCUMENT_RECORD_ID };
 // The logic function has already required a signed-in member.
 const memberContext = () => buildContext() as MemberHandlerContext;
@@ -43,7 +47,7 @@ describe('cancelSignatureRequestHandler', () => {
     findDocument.mockResolvedValue(record);
     assertCanUpdate.mockResolvedValue(undefined);
     selectCredential.mockResolvedValue(resolved);
-    deleteDocument.mockResolvedValue(undefined);
+    cancelDocument.mockResolvedValue(undefined);
     updateDocument.mockImplementation(async (_core, _id, patch) => ({ ...record, ...patch }));
     sync.mockResolvedValue(record);
   });
@@ -68,7 +72,7 @@ describe('cancelSignatureRequestHandler', () => {
     });
     expect(assertCanUpdate).not.toHaveBeenCalled();
     expect(selectCredential).not.toHaveBeenCalled();
-    expect(deleteDocument).not.toHaveBeenCalled();
+    expect(cancelDocument).not.toHaveBeenCalled();
   });
 
   it('answers FORBIDDEN without calling Assinafy when the member role cannot update the record', async () => {
@@ -78,7 +82,7 @@ describe('cancelSignatureRequestHandler', () => {
     await expect(cancelSignatureRequestHandler(input, ctx)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(assertCanUpdate).toHaveBeenCalledWith(ctx.userCore, record);
     expect(selectCredential).not.toHaveBeenCalled();
-    expect(deleteDocument).not.toHaveBeenCalled();
+    expect(cancelDocument).not.toHaveBeenCalled();
     expect(updateDocument).not.toHaveBeenCalled();
   });
 
@@ -100,7 +104,7 @@ describe('cancelSignatureRequestHandler', () => {
       );
       expect(findDocument).toHaveBeenCalledWith(ctx.userCore, DOCUMENT_RECORD_ID);
       expect(selectCredential).toHaveBeenCalledWith(ctx, 'acc-1');
-      expect(deleteDocument).toHaveBeenCalledWith('doc-1');
+      expect(cancelDocument).toHaveBeenCalledWith(resolved.client, 'doc-1');
       expect(updateDocument).toHaveBeenCalledWith(ctx.appCore, DOCUMENT_RECORD_ID, patch);
       expect(sync).not.toHaveBeenCalled();
     },
@@ -119,14 +123,14 @@ describe('cancelSignatureRequestHandler', () => {
   });
 
   it('treats a document already gone in Assinafy as cancelled', async () => {
-    deleteDocument.mockRejectedValue(new ApiError('Not found', 404));
+    cancelDocument.mockRejectedValue(new ApiError('Not found', 404));
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).resolves.toMatchObject({ status: 'CANCELLED' });
     expect(updateDocument).toHaveBeenCalledTimes(1);
   });
 
-  it('re-syncs and asks to retry shortly when Assinafy refuses to delete a PDF still pending', async () => {
-    deleteDocument.mockRejectedValue(new ApiError('Document cannot be deleted in status uploaded', 400));
+  it('re-syncs and asks to retry shortly when Assinafy refuses to cancel a document still pending', async () => {
+    cancelDocument.mockRejectedValue(new ApiError('Document cannot be cancelled in this status', 400));
     const ctx = memberContext();
 
     await expect(cancelSignatureRequestHandler(input, ctx)).rejects.toMatchObject({
@@ -139,22 +143,17 @@ describe('cancelSignatureRequestHandler', () => {
     expect(updateDocument).not.toHaveBeenCalled();
   });
 
-  it('asks to cancel in Assinafy when Assinafy refuses to delete a template document', async () => {
-    record = buildDocumentRecord({ templateName: 'Contrato' });
-    findDocument.mockResolvedValue(record);
-    sync.mockResolvedValue(record);
-    deleteDocument.mockRejectedValue(new ApiError('Template assignment prevents direct deletion', 400));
+  it('explains that an open envelope must be cancelled in Assinafy', async () => {
+    cancelDocument.mockRejectedValue(new ApiError('Envelope open', 409, { code: 'EnvelopeOpen' }));
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({
       code: 'PROVIDER_REJECTED',
-      message: 'A Assinafy não permitiu cancelar este documento por aqui. Cancele-o na Assinafy.',
-      // The app's own text: the front end shows it without the provider prefix.
-      details: undefined,
+      message: 'Este documento pertence a um envelope aberto. Cancele o envelope na Assinafy.',
     });
   });
 
   it('keeps the provider refusal when the re-sync moves the document into biometric review', async () => {
-    deleteDocument.mockRejectedValue(new ApiError('Document cannot be deleted yet', 400));
+    cancelDocument.mockRejectedValue(new ApiError('Document cannot be cancelled yet', 400));
     sync.mockResolvedValue(buildDocumentRecord({ status: 'PENDING_IDENTITY_REVIEW' }));
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({
@@ -166,7 +165,7 @@ describe('cancelSignatureRequestHandler', () => {
   it.each(['CERTIFICATING', 'CERTIFICATED', 'REJECTED_BY_SIGNER', 'EXPIRED'] as const)(
     'answers INVALID_STATE when the refusal comes from a document now %s in Assinafy',
     async (status) => {
-      deleteDocument.mockRejectedValue(new ApiError('Document cannot be deleted', 400));
+      cancelDocument.mockRejectedValue(new ApiError('Document cannot be cancelled', 400));
       sync.mockResolvedValue(buildDocumentRecord({ status }));
 
       await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({
@@ -178,7 +177,7 @@ describe('cancelSignatureRequestHandler', () => {
   );
 
   it('keeps the refusal when the re-sync fails too', async () => {
-    deleteDocument.mockRejectedValue(new ApiError('Refused', 400));
+    cancelDocument.mockRejectedValue(new ApiError('Refused', 400));
     sync.mockRejectedValue(new NetworkError('down'));
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({
@@ -191,7 +190,7 @@ describe('cancelSignatureRequestHandler', () => {
     ['HTTP 500', new ApiError('Server error', 500)],
     ['HTTP 503', new ApiError('Unavailable', 503)],
   ])('answers PROVIDER_UNAVAILABLE after %s and leaves the record alone', async (_label, error) => {
-    deleteDocument.mockRejectedValue(error);
+    cancelDocument.mockRejectedValue(error);
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({
       code: 'PROVIDER_UNAVAILABLE',
@@ -205,7 +204,7 @@ describe('cancelSignatureRequestHandler', () => {
     [403, 'FORBIDDEN'],
     [429, 'RATE_LIMITED'],
   ])('propagates HTTP %i as %s', async (status, code) => {
-    deleteDocument.mockRejectedValue(new ApiError('Refused', status));
+    cancelDocument.mockRejectedValue(new ApiError('Refused', status));
 
     await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({ code });
     expect(updateDocument).not.toHaveBeenCalled();

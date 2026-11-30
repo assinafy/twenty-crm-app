@@ -188,7 +188,7 @@ describe('API key credential through the simulator', () => {
 
       expect(cancelled).toMatchObject({ ok: true, status: 'CANCELLED' });
       expect((await findDocumentRecord(sent.summary.documentRecordId))?.status).toBe('CANCELLED');
-      expect(calls(await simulator.logSince(cancelMark), 'DELETE', new RegExp(`^/v1/documents/${documentId}$`))).toEqual([
+      expect(calls(await simulator.logSince(cancelMark), 'PUT', new RegExp(`^/v1/documents/${documentId}/cancel$`))).toEqual([
         expect.objectContaining({ status: 200 }),
       ]);
     });
@@ -263,22 +263,16 @@ describe('API key credential through the simulator', () => {
     const documentRecordId = summary.ok ? summary.documentRecordId : '';
     const documentId = (await findDocumentRecord(documentRecordId))?.assinafyDocumentId;
     expect(documentId).toEqual(expect.any(String));
+    await waitUntilProcessed(documentId ?? '', 'pending_signature');
     const cancelMark = await simulator.mark();
     const cancelled = await callRoute<DocumentSummary>('/s/assinafy/documents/cancel', token, { documentRecordId });
-    const deletes = calls(await simulator.logSince(cancelMark), 'DELETE', new RegExp(`^/v1/documents/${documentId}$`));
-    expect(deletes).toHaveLength(1);
-    const deleteStatus = deletes[0]?.status ?? 0;
-    const deleted = deleteStatus >= 200 && deleteStatus < 300;
-    // Assinafy may refuse to delete a document created from a template; the app then keeps it waiting for signatures.
-    expect({
-      handler: cancelled.ok ? cancelled.status : cancelled.error.code,
-      record: (await findDocumentRecord(documentRecordId))?.status,
-      deleted,
-      refused: deleteStatus >= 400 && deleteStatus < 500,
-    }).toEqual(
-      deleted
-        ? { handler: 'CANCELLED', record: 'CANCELLED', deleted, refused: false }
-        : { handler: 'PROVIDER_REJECTED', record: 'PENDING_SIGNATURE', deleted, refused: true },
+    const cancellations = calls(
+      await simulator.logSince(cancelMark),
+      'PUT',
+      new RegExp(`^/v1/documents/${documentId}/cancel$`),
     );
+    expect(cancellations).toEqual([expect.objectContaining({ status: 200 })]);
+    expect(cancelled).toMatchObject({ ok: true, status: 'CANCELLED' });
+    expect((await findDocumentRecord(documentRecordId))?.status).toBe('CANCELLED');
   });
 });

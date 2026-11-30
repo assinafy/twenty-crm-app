@@ -12,7 +12,7 @@ export const removeAssinafyDocument = async (core: Pick<CoreApiClient, 'mutation
 
     return null;
   } catch (error) {
-    console.error('[assinafy] removing the document failed', { name: errorName(error) });
+    console.error('[assinafy] removing the document failed', { code: 'INTERNAL', name: errorName(error) });
 
     return isPermissionDenied(error)
       ? { code: 'FORBIDDEN', message: '', details: { reason: 'member_permission' } }

@@ -480,6 +480,7 @@ describe('sendSignatureRequest — PDF billable call', () => {
     expect(update).toHaveBeenCalledTimes(2);
     expect(console.error).toHaveBeenCalledWith('[assinafy] recording a sent signature request failed', {
       attempt: 2,
+      code: 'INTERNAL',
       name: 'Error',
     });
   });

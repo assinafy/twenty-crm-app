@@ -117,32 +117,32 @@ const progressOf = (record: AssinafyDocumentRecord | undefined) => ({
 const statusOrCode = (outcome: unknown) =>
   outcome instanceof AppFailure ? outcome.code : (outcome as { status?: unknown } | undefined)?.status;
 
-// Cancels through the app handler; returns Assinafy's answer to DELETE and what the app made of it.
+// Cancels through the app handler; returns Assinafy's answer and what the app made of it.
 const cancelThroughApp = async (label: string, record: AssinafyDocumentRecord) => {
   const documentId = record.assinafyDocumentId ?? '';
   const outcome = await cancelSignatureRequestHandler({ documentRecordId: record.id }, ctx).catch((error: unknown) => error);
   const cancel = {
-    deleteStatus: lastStatus('DELETE', `/documents/${documentId}`),
+    cancelStatus: lastStatus('PUT', `/documents/${documentId}/cancel`),
     handler: statusOrCode(outcome),
     record: records.get(record.id)?.status,
   };
-  const afterDelete = await resolved.client.documents.details(documentId).then(
+  const afterCancel = await resolved.client.documents.details(documentId).then(
     (details) => ({ status: details.status, app: mapAssinafyStatus(details.status, { sent: true }) }),
     describeError,
   );
-  const secondDelete =
+  const cleanup =
     cancel.handler === DOCUMENT_STATUS.CANCELLED
       ? await resolved.client.documents.delete(documentId).then(() => 'accepted', describeError)
       : 'not attempted';
-  report(label, { ...cancel, detailsAfterDelete: afterDelete, secondDelete });
+  report(label, { ...cancel, detailsAfterCancel: afterCancel, cleanup });
   return cancel;
 };
 
 // Designed: 2xx → CANCELLED; 400 → PROVIDER_REJECTED, the record re-synced and still waiting for signatures.
-const designedCancel = (deleteStatus: number | null | undefined) =>
-  typeof deleteStatus === 'number' && deleteStatus < 300
-    ? { deleteStatus, handler: DOCUMENT_STATUS.CANCELLED, record: DOCUMENT_STATUS.CANCELLED }
-    : { deleteStatus: 400, handler: 'PROVIDER_REJECTED', record: DOCUMENT_STATUS.PENDING_SIGNATURE };
+const designedCancel = (cancelStatus: number | null | undefined) =>
+  typeof cancelStatus === 'number' && cancelStatus < 300
+    ? { cancelStatus, handler: DOCUMENT_STATUS.CANCELLED, record: DOCUMENT_STATUS.CANCELLED }
+    : { cancelStatus: 400, handler: 'PROVIDER_REJECTED', record: DOCUMENT_STATUS.PENDING_SIGNATURE };
 
 let resolved: ResolvedCredential;
 let inbox: SignerInput;
@@ -463,12 +463,12 @@ describe('Assinafy sandbox (live)', () => {
     expect(notified ? quote : statusOrCode(quote)).toEqual(notified ? { estimate } : 'INVALID_STATE');
   });
 
-  it('cancels the sent PDF through the app (documents.delete)', async () => {
+  it('cancels the sent PDF through the app and keeps its provider history', async () => {
     const cancel = await cancelThroughApp('cancel of the sent PDF', sent);
-    expect(cancel).toEqual(designedCancel(cancel.deleteStatus));
+    expect(cancel).toEqual(designedCancel(cancel.cancelStatus));
   });
 
-  it.skipIf(env.templateId === null)('estimates and sends a template, then tries to delete it', async () => {
+  it.skipIf(env.templateId === null)('estimates and sends a template, then cancels it', async () => {
     const templateId = env.templateId ?? '';
     const template = (await listTemplateSummaries(resolved.client)).find(({ id }) => id === templateId);
     if (!template || template.unsupportedReason !== null) {
@@ -527,7 +527,7 @@ describe('Assinafy sandbox (live)', () => {
     expect(record?.assinafyAssignmentId).toEqual(expect.any(String));
     expect(record?.templateName).toBe(template.name);
     const cancel = await cancelThroughApp('cancel of the template document', record!);
-    expect(cancel).toEqual(designedCancel(cancel.deleteStatus));
+    expect(cancel).toEqual(designedCancel(cancel.cancelStatus));
   });
 
   it.skipIf(env.signedDocumentId === null)('stores the signed files of a certificated document', async () => {

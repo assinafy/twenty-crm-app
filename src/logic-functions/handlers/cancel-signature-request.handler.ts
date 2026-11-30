@@ -1,8 +1,11 @@
+import { ApiError } from '@assinafy/sdk';
+
 import { selectDocumentCredential } from 'src/assinafy-client/select-document-credential';
 import { DOCUMENT_STATUS } from 'src/constants/document-status';
 import { assertCanUpdateAssinafyDocument } from 'src/data/assert-can-update-assinafy-document';
 import { requireAssinafyDocument } from 'src/data/require-assinafy-document';
 import { updateAssinafyDocument } from 'src/data/update-assinafy-document';
+import { cancelAssinafyDocument } from 'src/services/cancel-assinafy-document.service';
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type DocumentStatus } from 'src/types/document-status';
 import { type DocumentSummary } from 'src/types/document-summary';
@@ -14,7 +17,6 @@ import { toDocumentSummary } from 'src/utils/to-document-summary.util';
 const canCancel = (status: DocumentStatus | null): boolean =>
   status === DOCUMENT_STATUS.PENDING_SIGNATURE || status === DOCUMENT_STATUS.PENDING_IDENTITY_REVIEW;
 
-// Deleting is Assinafy's only API cancellation.
 export const cancelSignatureRequestHandler = async (
   input: { documentRecordId: string },
   ctx: MemberHandlerContext,
@@ -31,11 +33,11 @@ export const cancelSignatureRequestHandler = async (
   const resolved = await selectDocumentCredential(ctx, assinafyAccountId);
 
   try {
-    await resolved.client.documents.delete(assinafyDocumentId);
+    await cancelAssinafyDocument(resolved.client, assinafyDocumentId);
   } catch (error) {
     const failure = toAppError(error, 'mutation');
 
-    // Assinafy refuses to delete a document that is still processing, already signed or created from a template.
+    // Assinafy refuses a document that changed state or still belongs to an open envelope.
     // The re-sync is best effort, so a failed one never hides the refusal.
     if (failure.code === 'PROVIDER_REJECTED') {
       const synced = await syncAssinafyDocument(ctx, record, resolved).catch(() => null);
@@ -44,12 +46,12 @@ export const cancelSignatureRequestHandler = async (
       }
       throw new AppFailure(
         'PROVIDER_REJECTED',
-        record.templateName === null
-          ? 'A Assinafy ainda não permite cancelar este documento. Se ele acabou de ser enviado, tente novamente em instantes.'
-          : 'A Assinafy não permitiu cancelar este documento por aqui. Cancele-o na Assinafy.',
+        error instanceof ApiError && error.code === 'EnvelopeOpen'
+          ? 'Este documento pertence a um envelope aberto. Cancele o envelope na Assinafy.'
+          : 'A Assinafy ainda não permite cancelar este documento. Se ele acabou de ser enviado, tente novamente em instantes.',
       );
     }
-    // Already gone in Assinafy: the outcome the user asked for.
+    // Already gone in Assinafy: the outcome the member asked for.
     if (failure.code !== 'NOT_FOUND') throw failure;
   }
 

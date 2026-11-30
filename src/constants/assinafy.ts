@@ -50,6 +50,8 @@ export const WEBHOOK_EVENTS = [
   'user_rejected_document',
   'document_ready',
   'document_processing_failed',
+  'document_expired',
+  'signature_request_delivery_failed',
   'signer_identity_verified',
   'signer_identity_verification_failed',
   'signer_identity_review_required',

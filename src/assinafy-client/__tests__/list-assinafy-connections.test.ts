@@ -41,13 +41,19 @@ describe('listAssinafyConnections', () => {
       code: 'PROVIDER_UNAVAILABLE',
       details: { provider: 'twenty' },
     });
-    expect(console.error).toHaveBeenCalledWith('[assinafy] listConnections failed', { name: 'Error' });
+    expect(console.error).toHaveBeenCalledWith('[assinafy] listConnections failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'Error',
+    });
   });
 
   it('logs the type of a non-Error failure', async () => {
     list.mockRejectedValue('offline');
 
     await expect(listAssinafyConnections({})).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
-    expect(console.error).toHaveBeenCalledWith('[assinafy] listConnections failed', { name: 'string' });
+    expect(console.error).toHaveBeenCalledWith('[assinafy] listConnections failed', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'string',
+    });
   });
 });

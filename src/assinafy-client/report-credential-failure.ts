@@ -33,6 +33,7 @@ export const reportCredentialFailure = async (credential: AssinafyCredential, fa
     });
   } catch (error) {
     console.warn('[assinafy] reportConnectionAuthFailure failed', {
+      code: 'PROVIDER_UNAVAILABLE',
       name: errorName(error),
     });
   }

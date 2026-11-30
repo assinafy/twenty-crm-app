@@ -9,11 +9,12 @@ import { readWebhookEndpoints } from 'src/services/read-webhook-endpoints.servic
 import { type ResolvedCredential } from 'src/types/resolved-credential';
 import { type WebhookEndpoint } from 'src/types/webhook-endpoint';
 import { AppFailure } from 'src/utils/app-failure.util';
+import { errorName } from 'src/utils/error-name.util';
 import { getWebhookRoute } from 'src/utils/get-webhook-route.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
 // The token travels in the query string, so an endpoint the app left behind is recognized whatever its token.
-const isAtRoute = (url: string, route: string): boolean => url.split('?')[0] === route;
+const isAtRoute = (url: string | null, route: string): boolean => typeof url === 'string' && url.split('?')[0] === route;
 
 const sameEvents = (events: readonly string[]): boolean =>
   events.length === WEBHOOK_EVENTS.length && WEBHOOK_EVENTS.every((event) => events.includes(event));
@@ -93,7 +94,7 @@ const reconcileAccount = async (
 export const reconcileWebhookEndpoints = async (resolved: ResolvedCredential[], email: string | null): Promise<void> => {
   const route = getWebhookRoute();
   if (route === null) {
-    console.warn('[assinafy] webhooks: no functions URL', { code: 'NO_WEBHOOK_URL' });
+    console.warn('[assinafy] webhooks: no functions URL', { code: 'NO_WEBHOOK_URL', name: 'AppFailure' });
     return;
   }
   const stored = await readWebhookEndpoints();
@@ -115,7 +116,10 @@ export const reconcileWebhookEndpoints = async (resolved: ResolvedCredential[], 
       const endpoint = await reconcileAccount(manager, route, entry, email);
       if (endpoint) next.push(endpoint);
     } catch (error) {
-      console.warn('[assinafy] webhooks: endpoint not reconciled', { code: toAppError(error, 'mutation').code });
+      console.warn('[assinafy] webhooks: endpoint not reconciled', {
+        code: toAppError(error, 'mutation').code,
+        name: errorName(error),
+      });
       if (entry) next.push(entry);
     }
   }

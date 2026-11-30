@@ -12,6 +12,7 @@ import { syncAssinafyContract } from 'src/services/sync-assinafy-contract.servic
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type HandlerContext } from 'src/types/handler-context';
 import { type WebhookEndpoint } from 'src/types/webhook-endpoint';
+import { errorName } from 'src/utils/error-name.util';
 import { isFinalStatus } from 'src/utils/is-final-status.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
@@ -52,7 +53,7 @@ export const receiveAssinafyWebhookHandler = async (
 ): Promise<WebhookOutcome> => {
   const endpoint = await authenticate(event);
   if (!endpoint) {
-    console.warn(`[assinafy] ${OPERATION}: delivery refused`, { code: 'UNAUTHORIZED' });
+    console.warn(`[assinafy] ${OPERATION}: delivery refused`, { code: 'UNAUTHORIZED', name: 'AppFailure' });
     return 'unauthorized';
   }
 
@@ -72,7 +73,7 @@ export const receiveAssinafyWebhookHandler = async (
   const resolved = await resolveBackgroundAccounts(OPERATION, await listBackgroundCredentials(), ctx.createAssinafyClient);
   const credential = resolved.find(({ accountId }) => accountId === endpoint.accountId);
   if (!credential) {
-    console.warn(`[assinafy] ${OPERATION}: no credential`, { code: 'NO_CREDENTIAL' });
+    console.warn(`[assinafy] ${OPERATION}: no credential`, { code: 'NO_CREDENTIAL', name: 'AppFailure' });
     return 'failed';
   }
 
@@ -81,7 +82,10 @@ export const receiveAssinafyWebhookHandler = async (
     else await syncAssinafyDocument(ctx, record, credential);
     return 'synced';
   } catch (error) {
-    console.warn(`[assinafy] ${OPERATION}: sync failed`, { code: toAppError(error, 'read').code });
+    console.warn(`[assinafy] ${OPERATION}: sync failed`, {
+      code: toAppError(error, 'read').code,
+      name: errorName(error),
+    });
     return 'failed';
   }
 };

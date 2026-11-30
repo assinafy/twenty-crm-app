@@ -16,7 +16,7 @@ export const listAssinafyConnections = async (
       .filter(({ providerName }) => ASSINAFY_CONNECTION_PROVIDER_NAMES.includes(providerName))
       .toSorted((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }) || a.id.localeCompare(b.id));
   } catch (error) {
-    console.error('[assinafy] listConnections failed', { name: errorName(error) });
+    console.error('[assinafy] listConnections failed', { code: 'PROVIDER_UNAVAILABLE', name: errorName(error) });
     throw new AppFailure(
       'PROVIDER_UNAVAILABLE',
       'Não foi possível carregar as conexões com a Assinafy. Tente novamente em instantes.',

@@ -21,7 +21,7 @@ export const callAppRoute = async <TData extends object>(
       return response as AppResult<TData>;
     }
   } catch (error) {
-    console.error('[assinafy] route call failed', { path, name: errorName(error) });
+    console.error('[assinafy] route call failed', { path, code: 'INTERNAL', name: errorName(error) });
   }
 
   return { ok: false, error: { code: 'INTERNAL', message: NO_ENVELOPE_MESSAGE } };

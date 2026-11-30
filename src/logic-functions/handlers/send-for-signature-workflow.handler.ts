@@ -26,6 +26,7 @@ import { type WorkflowSendInput } from 'src/types/workflow-send-input';
 import { AppFailure } from 'src/utils/app-failure.util';
 import { assertWithinCreditLimit } from 'src/utils/assert-within-credit-limit.util';
 import { describeWorkflowError } from 'src/utils/describe-workflow-error.util';
+import { errorName } from 'src/utils/error-name.util';
 import { getSendDeadline } from 'src/utils/get-send-deadline.util';
 import { invalidInput } from 'src/utils/invalid-input.util';
 import { parseWorkflowSendInput } from 'src/utils/parse-workflow-send-input.util';
@@ -115,6 +116,7 @@ const cleanUpUpload = async (
   } catch (error) {
     console.warn('[assinafy] send-for-signature-workflow cleanup failed', {
       code: error instanceof AppFailure ? error.code : 'INTERNAL',
+      name: errorName(error),
     });
   }
 };

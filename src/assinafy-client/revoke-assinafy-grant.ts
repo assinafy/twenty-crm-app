@@ -28,6 +28,7 @@ export const revokeAssinafyGrant = async (operation: string, readAccessToken: ()
     });
   } catch (error) {
     console.warn(`[assinafy] ${operation}: revoke skipped`, {
+      code: 'PROVIDER_UNAVAILABLE',
       name: errorName(error),
     });
   }

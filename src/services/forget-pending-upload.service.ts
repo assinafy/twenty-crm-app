@@ -13,6 +13,6 @@ export const forgetPendingUpload = async (documentId: string): Promise<void> => 
       await kv.set(KV_PENDING_UPLOADS, kept);
     }
   } catch (error) {
-    console.warn('[assinafy] forgetPendingUpload failed', { name: errorName(error) });
+    console.warn('[assinafy] forgetPendingUpload failed', { code: 'INTERNAL', name: errorName(error) });
   }
 };

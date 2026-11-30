@@ -40,6 +40,6 @@ describe('forgetPendingUpload', () => {
     kv.get.mockRejectedValueOnce(error);
 
     await expect(forgetPendingUpload('doc-1')).resolves.toBeUndefined();
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] forgetPendingUpload failed', { name });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] forgetPendingUpload failed', { code: 'INTERNAL', name });
   });
 });

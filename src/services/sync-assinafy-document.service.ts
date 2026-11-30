@@ -50,7 +50,11 @@ const storeSignedFiles = async (
       changed = true;
     } catch (error) {
       complete = false;
-      console.warn('[assinafy] storing a signed file failed', { artifact, code: toAppError(error, 'read').code });
+      console.warn('[assinafy] storing a signed file failed', {
+        artifact,
+        code: toAppError(error, 'read').code,
+        name: errorName(error),
+      });
     }
   }
 

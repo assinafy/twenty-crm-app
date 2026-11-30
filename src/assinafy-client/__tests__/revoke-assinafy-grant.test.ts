@@ -74,7 +74,10 @@ describe('revokeAssinafyGrant', () => {
   ])('never throws when %s, and logs the operation without the token', async (_label, readAccessToken) => {
     await expect(revokeAssinafyGrant('uninstall', readAccessToken)).resolves.toBeUndefined();
 
-    expect(console.warn).toHaveBeenCalledWith('[assinafy] uninstall: revoke skipped', { name: 'Error' });
+    expect(console.warn).toHaveBeenCalledWith('[assinafy] uninstall: revoke skipped', {
+      code: 'PROVIDER_UNAVAILABLE',
+      name: 'Error',
+    });
   });
 
   it('logs the type of a non-Error failure', async () => {
@@ -82,6 +85,6 @@ describe('revokeAssinafyGrant', () => {
 
     await revokeAssinafyGrant('uninstall', async () => accessToken);
 
-    expect(console.warn).toHaveBeenCalledWith(expect.any(String), { name: 'string' });
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), { code: 'PROVIDER_UNAVAILABLE', name: 'string' });
   });
 });

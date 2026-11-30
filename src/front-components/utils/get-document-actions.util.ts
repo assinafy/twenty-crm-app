@@ -1,6 +1,6 @@
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
 
-// Cancel deletes a pending request in Assinafy; remove soft-deletes a record that has nothing to cancel there.
+// Cancel stops a pending request in Assinafy; remove soft-deletes a record that has nothing to cancel there.
 export const getDocumentActions = (
   record: Pick<AssinafyDocumentRecord, 'status' | 'assinafyDocumentId' | 'signers'>,
 ): { cancel: boolean; remove: boolean; resendSignerIds: string[] } => {

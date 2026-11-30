@@ -64,6 +64,7 @@ describe('uninstallHandler', () => {
     expect(revoke).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith('[assinafy] uninstall: webhook endpoints not removed', {
       code: 'PROVIDER_UNAVAILABLE',
+      name: 'AppFailure',
     });
   });
 
@@ -108,6 +109,7 @@ describe('uninstallHandler', () => {
     expect(reconcile).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith('[assinafy] uninstall: member-triggered run ignored', {
       code: 'FORBIDDEN',
+      name: 'AppFailure',
     });
   });
 
@@ -124,6 +126,7 @@ describe('uninstallHandler', () => {
     await expect(revoke.mock.calls[1]![1]()).resolves.toBe('token-1');
     expect(console.warn).toHaveBeenCalledWith('[assinafy] uninstall: webhook endpoints not removed', {
       code: 'PROVIDER_UNAVAILABLE',
+      name: 'AppFailure',
     });
   });
 

@@ -358,6 +358,7 @@ describe('syncAssinafyDocument — signed files', () => {
     expect(console.warn).toHaveBeenCalledWith('[assinafy] storing a signed file failed', {
       artifact: 'pades',
       code: 'NOT_FOUND',
+      name: 'ApiError',
     });
   });
 

@@ -57,6 +57,7 @@ describe('callAppRoute', () => {
     });
     expect(console.error).toHaveBeenCalledWith('[assinafy] route call failed', {
       path: '/s/assinafy/send',
+      code: 'INTERNAL',
       name: 'RestApiClientError',
     });
   });
@@ -67,6 +68,7 @@ describe('callAppRoute', () => {
     await expect(callAppRoute('/s/assinafy/send', {}, client)).resolves.toMatchObject({ error: { code: 'INTERNAL' } });
     expect(console.error).toHaveBeenCalledWith('[assinafy] route call failed', {
       path: '/s/assinafy/send',
+      code: 'INTERNAL',
       name: 'string',
     });
   });

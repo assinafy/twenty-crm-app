@@ -5,6 +5,15 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-11-30
+
+### Corrigido
+
+- O cancelamento preserva o documento, os arquivos e o histórico na Assinafy.
+- Eventos de expiração e falha de entrega antecipam a atualização do documento no Twenty.
+- A reconciliação de webhooks aceita registros antigos sem URL e continua cadastrando o endpoint atual.
+- Logs de falhas operacionais registram o código estável e o nome do erro sem incluir dados da solicitação.
+
 ## [1.6.1] - 2026-11-24
 
 ### Corrigido

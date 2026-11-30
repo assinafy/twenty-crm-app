@@ -43,7 +43,7 @@ const SignaturesTab = ({ recordId }: { recordId: string }) => {
     const settle = (documents: AssinafyDocumentRecord[] | AppError) => active && setLoaded({ version, documents });
 
     void findRecordDocuments(new CoreApiClient(), recordId).then(settle, (error: unknown) => {
-      console.error('[assinafy] listing record documents failed', { name: errorName(error) });
+      console.error('[assinafy] listing record documents failed', { code: 'INTERNAL', name: errorName(error) });
       settle(toLoadError(error));
     });
 
