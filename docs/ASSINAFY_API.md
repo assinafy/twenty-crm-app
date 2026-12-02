@@ -100,7 +100,7 @@ The webhook route requires the stored URL token and, for signed registrations, `
 
 The application calls `https://api.assinafy.com.br/v1` over HTTPS. OAuth consent uses `https://auth.assinafy.com.br/oauth/authorize`. Only the live suite uses `https://sandbox.assinafy.com.br/v1`; the end-to-end harness rewrites a temporary app copy to its simulator.
 
-`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 3.1.0 and configures billable assignment, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. Template sends set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
+`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 4.0.2 and configures billable assignment, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. Template sends set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
 
 Successful JSON HTTP responses use `{ "status": 200, "message": "", "data": ... }`. Single-resource SDK methods return `data` directly; list methods return `{ data, meta }`. `meta` comes from `X-Pagination-Current-Page`, `X-Pagination-Total-Count`, `X-Pagination-Page-Count` and `X-Pagination-Per-Page`. Downloads return bytes. OAuth responses have their own payloads.
 
@@ -120,7 +120,7 @@ The WhatsApp phone is omitted for email invitations. A certificate or biometric 
 {"government_id":"11144477735"}
 ```
 
-The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 3.1.0 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 3.1.0 preserves them in the HTTP payload.
+The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 4.0.2 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 4.0.2 preserves them in the HTTP payload.
 
 Biometric PDF send (the same signer options apply to template roles):
 
@@ -160,7 +160,7 @@ Cost response example:
 {"status":200,"message":"","data":{"documents":1,"credits":0.45,"needs_extra_document":false,"extra_document_cost":0,"total_credits":0.45,"breakdown":[{"code":"WhatsappNotification","name":"WhatsApp","cost":0.45,"quantity":1,"unit_cost":0.45}],"document_balance":10,"credit_balance":5,"has_sufficient_resources":true,"blocking_reason":null,"message":null}}
 ```
 
-The price always comes from Assinafy, rather than a hardcoded tariff. `normalizeCostEstimate` requires nonnegative finite costs and nonnegative safe integer document counts. Missing or malformed billable amounts fail closed. Confirmation compares `total_credits` in cents and `documents` exactly. The legacy resend payload is also accepted:
+The price always comes from Assinafy, rather than a hardcoded tariff. `normalizeCostEstimate` requires nonnegative finite costs and nonnegative safe integer document counts. Missing or malformed billable amounts fail closed. Confirmation compares `total_credits` in cents and `documents` exactly. Resend estimates use the API's compact payload:
 
 ```json
 {"total":0.45,"breakdown":[{"code":"WhatsappNotification","name":"WhatsApp","cost":0.45}],"credit_balance":5,"has_sufficient_credits":true}
@@ -516,11 +516,11 @@ Responses:
 }
 ```
 
-### `getAxiosInstance().put('/documents/{documentId}/cancel')`
+### `documents.cancel(documentId)`
 
 `PUT /v1/documents/{documentId}/cancel`
 
-No body. Cancels a document in `pending_signature` or `pending_identity_review` without deleting its files, signers or history. It returns the cancelled document; the app needs only the successful status and then stores `CANCELLED`. The published SDK version does not yet expose `documents.cancel()`, so the app uses the SDK's configured Axios instance, validates the provider ID, preserves the OAuth challenge on errors and never retries this `PUT`. A 404 means the document is already gone. A 400 or 409 is re-synced before the app reports whether the state changed; `EnvelopeOpen` tells the member to cancel the envelope in Assinafy.
+No body. Cancels a document in `pending_signature` or `pending_identity_review` without deleting its files, signers or history. It returns the cancelled document; the app needs only the successful status and then stores `CANCELLED`. The SDK validates the provider ID, preserves the OAuth challenge on errors and never retries this `PUT`. A 404 means the document is already gone. A 400 or 409 is re-synced before the app reports whether the state changed; `EnvelopeOpen` tells the member to cancel the envelope in Assinafy.
 
 Parameters:
 
@@ -2088,7 +2088,7 @@ Responses:
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/estimate-resend-cost`
 
-No body. Returns the current cost estimate or the SDK-supported legacy resend shape below. The app checks the quote before confirmation and again before the resend.
+No body. Returns the current compact resend cost estimate shown above. The app checks the quote before confirmation and again before the resend.
 
 Parameters:
 

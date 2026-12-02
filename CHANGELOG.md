@@ -5,6 +5,13 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-12-02
+
+### Alterado
+
+- Atualiza o `@assinafy/sdk` para 4.0.2, sem os endpoints de autenticação e gestão de chaves reservados ao aplicativo da Assinafy.
+- O cancelamento de documentos usa o método tipado do SDK.
+
 ## [1.6.2] - 2026-11-30
 
 ### Corrigido

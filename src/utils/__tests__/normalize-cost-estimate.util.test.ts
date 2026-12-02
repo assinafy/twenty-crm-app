@@ -1,4 +1,4 @@
-import { type ICostEstimate, type ILegacyResendCostEstimate } from '@assinafy/sdk';
+import { type ICostEstimate, type IResendCostEstimate } from '@assinafy/sdk';
 import { describe, expect, it } from 'vitest';
 
 import { AppFailure } from 'src/utils/app-failure.util';
@@ -68,14 +68,14 @@ describe('normalizeCostEstimate', () => {
     });
   });
 
-  it('normalizes the legacy resend shape', () => {
-    const legacy: ILegacyResendCostEstimate = {
+  it('normalizes a resend estimate', () => {
+    const resend: IResendCostEstimate = {
       total: 0.45,
       breakdown: [{ code: 'WhatsappNotification', name: 'WhatsApp', cost: 0.45 }],
       credit_balance: 3,
       has_sufficient_credits: true,
     };
-    expect(normalizeCostEstimate(legacy)).toEqual({
+    expect(normalizeCostEstimate(resend)).toEqual({
       documents: 0,
       totalCredits: 0.45,
       creditBalance: 3,
@@ -87,7 +87,7 @@ describe('normalizeCostEstimate', () => {
     });
   });
 
-  it('reports insufficient credits for the legacy shape', () => {
+  it('reports insufficient resend credits', () => {
     const result = normalizeCostEstimate({ has_sufficient_credits: false, total: 0 });
     expect(result).toMatchObject({
       sufficient: false,

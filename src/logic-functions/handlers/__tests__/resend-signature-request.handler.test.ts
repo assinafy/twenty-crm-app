@@ -134,7 +134,7 @@ describe('resendSignatureRequestHandler', () => {
       expect(resendNotification).not.toHaveBeenCalled();
     });
 
-    it('normalizes the legacy resend estimate shape', async () => {
+    it('normalizes the resend estimate shape', async () => {
       estimateResendCost.mockResolvedValue({ total: 0, breakdown: [], credit_balance: 0, has_sufficient_credits: false });
 
       await expect(resendSignatureRequestHandler(quote, memberContext())).resolves.toMatchObject({

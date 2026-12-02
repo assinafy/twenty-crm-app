@@ -25,7 +25,7 @@ The source lives in https://github.com/assinafy/twenty-crm-app and is published 
 
 ### Toolchain and code layout
 
-- Node.js 26 LTS for development and CI, with Node.js 24 LTS compatibility; Yarn 4.18 through Corepack (`yarn install --immutable`), TypeScript in strict mode, `twenty`, `twenty-sdk`, `twenty-client-sdk` and `twenty-ui` 2.58.0, `@assinafy/sdk` 3.1.0, vitest and oxlint. Do not add a dependency for what a few lines or an installed package already do.
+- Node.js 26 LTS for development and CI, with Node.js 24 LTS compatibility; Yarn 4.18 through Corepack (`yarn install --immutable`), TypeScript in strict mode, `twenty`, `twenty-sdk`, `twenty-client-sdk` and `twenty-ui` 2.58.0, `@assinafy/sdk` 4.0.2, vitest and oxlint. Do not add a dependency for what a few lines or an installed package already do.
 - Never import the generated `CoreSchema` types: declare the shapes a query needs (shared ones in `src/types/`) and assign the query result to them (`const { people }: { people?: RecordConnection<…> | null } = await core.query(…)`), never cast it, so the code typechecks against both the fresh-install stub and the generated client.
 - One export per file: one entity (`define*` default export), function, component, class or type. Constants files in `src/constants/` group related constants. Keep the folder responsibilities and file suffixes of Architecture → Folders (`*.object.ts`, `*.logic-function.ts`, `*.handler.ts`, `*.service.ts`, `*.util.ts`, `*.front-component.tsx`, …), and import through the `src/` path alias.
 - Reuse what exists: the strict parsers and readers in `src/utils/`, `validateSigners` (shared by the front end and the server), `toAppError`, `toAppResult`, `AppFailure`, the credential resolvers in `src/assinafy-client/` and the record mappers in `src/data/`. Check every caller before changing a shared function.
@@ -448,7 +448,7 @@ Production endpoints only: `https://api.assinafy.com.br/v1` and `https://auth.as
 | Estimate a resend | `assignments.estimateResendCost()` | `POST /documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/estimate-resend-cost` | `documents:write`* |
 | Resend an invitation (billable) | `assignments.resendNotification()` | `PUT /documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend` | `documents:write` |
 | Download signed PDFs | `documents.download(id, 'certificated' \| 'pades')` | `GET /documents/{documentId}/download/{artifact}` | `documents:read` |
-| Cancel a request and retain its provider files and history | `getAxiosInstance().put()` until the SDK publishes `documents.cancel()` | `PUT /documents/{documentId}/cancel` | `documents:write` |
+| Cancel a request and retain its provider files and history | `documents.cancel()` | `PUT /documents/{documentId}/cancel` | `documents:write` |
 | Discard or purge an unsent upload | `documents.delete()` | `DELETE /documents/{documentId}` | `documents:write` |
 | Read contract terms | `contracts.get()` | `GET /accounts/{accountId}/documents/{documentId}/contract` | `documents:read` |
 | Save root contract terms | `contracts.set()` | `PUT /accounts/{accountId}/documents/{documentId}/contract` | `documents:write` |

@@ -168,7 +168,7 @@ describe('reconcileWebhookEndpoints', () => {
   });
 
   it('ignores a legacy endpoint without a URL instead of aborting reconciliation', async () => {
-    const webhooks = buildWebhooks([remote({ id: 'legacy', url: null as never })]);
+    const webhooks = buildWebhooks([remote({ id: 'legacy', url: null })]);
 
     await reconcileWebhookEndpoints([account(webhooks)], EMAIL);
 

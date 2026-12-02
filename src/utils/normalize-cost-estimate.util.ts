@@ -18,7 +18,7 @@ const requireNumber = (value: unknown, integer = false): number => {
   return number;
 };
 
-// Accepts ICostEstimate and the legacy resend shape { total, credit_balance, has_sufficient_credits }.
+// Assignment/template estimates and resend estimates use different provider shapes.
 // The sufficiency flag and the amounts are required: without them the estimate cannot gate a billable call.
 export const normalizeCostEstimate = (raw: unknown): CostEstimate => {
   const estimate: Record<string, unknown> = typeof raw === 'object' && raw !== null ? { ...raw } : {};
