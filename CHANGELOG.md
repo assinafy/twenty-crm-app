@@ -5,6 +5,12 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.6.4] - 2026-12-08
+
+### Corrigido
+
+- As descrições de cancelamento e desinstalação refletem a preservação do documento na Assinafy e a revogação dos tokens de acesso disponíveis.
+
 ## [1.6.3] - 2026-12-02
 
 ### Alterado

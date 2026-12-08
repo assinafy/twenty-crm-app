@@ -69,7 +69,7 @@ Preparar um PDF não envia convites. O mesmo upload pode ser usado pelo membro q
 
 ## Acompanhamento e contratos
 
-O painel mostra o status geral, o andamento de cada signatário, o prazo, a recusa sanitizada e os arquivos assinados. Os estados incluem preparação, aguardando assinaturas, biometria em análise, certificação, assinado, recusado, cancelado, falhou e resultado incerto. Atualizar consulta a Assinafy; Reenviar convite estima e confirma o custo; Cancelar exclui na Assinafy somente quando o documento ainda pode ser excluído; Remover do Twenty preserva o documento na Assinafy.
+O painel mostra o status geral, o andamento de cada signatário, o prazo, a recusa sanitizada e os arquivos assinados. Os estados incluem preparação, aguardando assinaturas, biometria em análise, certificação, assinado, recusado, cancelado, falhou e resultado incerto. Atualizar consulta a Assinafy; Reenviar convite estima e confirma o custo; Cancelar encerra a solicitação na Assinafy sem apagar o documento, os arquivos nem o histórico; Remover do Twenty preserva o documento na Assinafy.
 
 Os documentos em aberto dos últimos 120 dias são consultados em segundo plano. Contratos acompanhados continuam sendo consultados sem esse limite. Webhooks autenticados apenas aceleram o processo: o app valida o token e a assinatura e então relê o documento na Assinafy, sem confiar nem guardar o corpo recebido.
 
