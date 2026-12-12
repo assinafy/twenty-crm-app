@@ -12,6 +12,8 @@ const STATUS_BY_STATE: Record<SignerState, SignerStatus> = {
   // Context: a person signed or declined, unlike the document statuses.
   SIGNED: { label: msg({ message: 'Assinou', context: 'signer' }), color: 'green' },
   DECLINED: { label: msg({ message: 'Recusou', context: 'signer' }), color: 'red' },
+  DELIVERED: { label: msg('Convite entregue'), color: 'blue' },
+  OPENED: { label: msg('Convite aberto'), color: 'blue' },
   DELIVERY_FAILED: { label: msg('Falha na entrega'), color: 'orange' },
   NOT_SIGNED: { label: msg('Não assinou'), color: 'gray' },
   INVITED: { label: msg('Convidado'), color: 'blue' },

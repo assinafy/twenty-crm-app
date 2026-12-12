@@ -1,24 +1,14 @@
-import { type NotificationMethod } from 'src/types/notification-method';
 import { type SignerInput } from 'src/types/signer-input';
-import { type VerificationMethod } from 'src/types/verification-method';
-import { requiresSigningOrder } from 'src/utils/requires-signing-order.util';
+import { buildEstimateSigners } from 'src/utils/build-estimate-signers.util';
 
 export const buildAssignmentSigners = (
   signers: Array<{ input: SignerInput; assinafySignerId: string }>,
   sequential: boolean,
-): Array<{
-  id: string;
-  verification_method: VerificationMethod;
-  notification_methods: [NotificationMethod];
-  step?: number;
-}> => {
-  // A signing order gives each signer its own step.
-  const ordered = sequential || requiresSigningOrder(signers.map(({ input }) => input));
-
-  return signers.map(({ input, assinafySignerId }, index) => ({
-    id: assinafySignerId,
-    verification_method: input.verificationMethod,
-    notification_methods: [input.notificationMethod],
-    ...(ordered ? { step: index + 1 } : {}),
-  }));
+) => {
+  const channels = buildEstimateSigners(signers.map(({ input }) => input), sequential);
+  return channels.map(({ role_id: _role, ...channel }, index) => {
+    const signer = signers[index];
+    if (!signer) throw new TypeError('Missing signer');
+    return { id: signer.assinafySignerId, ...channel, ...(signer.input.embedded ? { embedded: true } : {}) };
+  });
 };

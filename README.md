@@ -1,15 +1,15 @@
 # Assinafy para Twenty
 
-Envie PDFs e modelos da Assinafy para assinatura a partir de Pessoas, Empresas e Oportunidades, acompanhe cada signatário e gerencie a vigência dos contratos sem sair do Twenty.
+Envie PDFs individuais, envelopes com vários PDFs e modelos da Assinafy para assinatura a partir de Pessoas, Empresas e Oportunidades, acompanhe cada signatário e gerencie a vigência dos contratos sem sair do Twenty.
 
 ## Fluxo completo do documento
 
 1. **Conectar:** o administrador do servidor registra uma aplicação OAuth da Assinafy e configura o ID e o segredo do cliente no Twenty. Um membro escolhe Assinafy pessoal para seu uso ou Assinafy compartilhada para o workspace, entra na Assinafy, escolhe o workspace e aprova as permissões. Como alternativa, o workspace pode configurar uma chave de API. Uma conexão compartilhada ou a chave de API mantém as atualizações em segundo plano.
-2. **Escolher:** abra uma Pessoa, Empresa ou Oportunidade e selecione Enviar para assinatura. Escolha um PDF anexado ao registro ou um modelo pronto no workspace conectado; preencha o nome, a mensagem, os campos do modelo e o prazo.
+2. **Escolher:** abra uma Pessoa, Empresa ou Oportunidade e selecione Enviar para assinatura. Escolha um ou mais PDFs anexados ao registro ou um modelo pronto no workspace conectado. Preencha o nome, a mensagem, os campos do modelo e o prazo.
 3. **Definir os signatários:** use os contatos do CRM ou preencha os dados. Para cada pessoa, escolha E-mail, WhatsApp, Certificado digital ICP-Brasil A1/A3 ou Biometria facial e documento de identidade. Selecione o canal permitido e, quando necessário, informe CPF/CNPJ. O app nunca recebe o certificado, a senha ou as evidências biométricas.
-4. **Preparar:** Preparar e revisar carrega o PDF na Assinafy, ou confere o modelo, e consulta o custo. Nenhum convite é criado nessa etapa. Um PDF preparado e não enviado fica reservado para limpeza depois de 24 horas.
-5. **Confirmar e enviar:** confira o workspace, o documento, os signatários, os envios recentes e a estimativa. Depois da confirmação explícita, o app consulta o custo novamente, cria o registro Enviando no Twenty e faz uma única chamada de envio com o limite de créditos confirmado. Um resultado incerto fica registrado para conferência e nunca é repetido automaticamente.
-6. **Assinar e acompanhar:** cada signatário recebe o convite pelo canal escolhido. O painel atualiza o andamento, reenvia um convite depois de nova estimativa e confirmação, e cancela uma solicitação sem apagar o documento, os arquivos ou o histórico na Assinafy. O app consulta os documentos a cada 15 minutos; webhooks opcionais antecipam as atualizações.
+4. **Preparar:** Preparar e revisar carrega os PDFs na Assinafy ou confere o modelo e consulta o custo. Nenhum convite é criado nessa etapa. Um PDF preparado e não enviado fica reservado para limpeza depois de 24 horas.
+5. **Confirmar e enviar:** confira o workspace, o documento, os signatários, os envios recentes e a estimativa. Depois da confirmação explícita, o app consulta o custo novamente, reserva um registro Enviando por PDF no Twenty e faz uma única chamada de envio com o limite de créditos confirmado. Um resultado incerto fica registrado para conferência e nunca é repetido automaticamente.
+6. **Assinar e acompanhar:** cada signatário recebe o convite pelo canal escolhido. O painel mostra o andamento, inclusive falhas de entrega, entregas e aberturas informadas pela Assinafy. Em envios individuais, permite reenviar após conferir o custo ou cancelar sem apagar o histórico. O app consulta os documentos a cada 15 minutos. Webhooks opcionais antecipam as atualizações.
 7. **Concluir e guardar:** depois da certificação, o app copia o PDF assinado e, quando houver certificado digital, o PDF PAdES ICP-Brasil para o Twenty. O status só passa a Assinado quando todos os arquivos esperados estão guardados.
 8. **Gerenciar o contrato:** no painel do documento, Gestão do contrato cadastra e consulta condições, renova a vigência e encerra o acompanhamento. Os termos ficam na Assinafy e um resumo sanitizado fica no Twenty. Essas ações não alteram o PDF, as assinaturas nem os convites; aditivos são somente leitura no Twenty.
 
@@ -51,7 +51,7 @@ Chamadas interativas tentam a conexão pessoal, depois as conexões compartilhad
 
 ## Enviar para assinatura
 
-1. Anexe um PDF de até 25 MB ao registro ou prepare um modelo na Assinafy.
+1. Anexe os PDFs de até 25 MB cada ao registro ou prepare um modelo na Assinafy.
 2. Abra Enviar para assinatura e escolha a origem. O prazo termina às 23:59:59 do dia escolhido no fuso do navegador e precisa estar pelo menos 65 minutos à frente no envio.
 3. Preencha até 20 signatários. Dois signatários não podem compartilhar o mesmo e-mail; signatários avisados por WhatsApp não podem compartilhar o mesmo número.
 4. Selecione Preparar e revisar, confira a estimativa de documentos e créditos, marque a confirmação e envie. Se o custo mudar, o app mostra a nova estimativa e pede outra confirmação.
@@ -59,13 +59,28 @@ Chamadas interativas tentam a conexão pessoal, depois as conexões compartilhad
 | Validação | Convite | Dados obrigatórios | Observações |
 | --- | --- | --- | --- |
 | E-mail | E-mail | nome e e-mail | Código de validação por e-mail. |
-| WhatsApp | WhatsApp | nome e telefone E.164 | Código e convite pelo WhatsApp; o e-mail é opcional. |
+| WhatsApp | WhatsApp | nome e telefone E.164 | O e-mail é obrigatório em envelopes e para assinar dentro do Twenty. |
 | Certificado digital A1/A3 | E-mail ou WhatsApp | contato do canal e CPF/CNPJ do titular | Cada titular assina com o próprio certificado e fica sozinho em sua etapa. Funciona com PDFs e com modelos sem campos posicionados para signatários. |
 | Biometria facial e documento | E-mail ou WhatsApp | contato do canal e CPF válido | Fotos, prova de vida, consentimento e decisão ficam na Assinafy. Uma análise pendente mantém o documento em acompanhamento. |
 
 Os PDFs usam assinatura virtual, sem campos posicionados. Um modelo pode ter papéis de Signatário e Editor, até 20 signatários e 50 campos de editor. Certificado digital exige um modelo virtual, sem campos atribuídos aos signatários; o app recusa a combinação antes da estimativa. Outros papéis tornam o modelo indisponível no Twenty.
 
-Preparar um PDF não envia convites. O mesmo upload pode ser usado pelo membro que o preparou por até 23 horas. Depois de 24 horas, a limpeza automática pode excluir apenas um upload que a Assinafy ainda informa como não enviado e que nenhum envio válido referencia.
+Preparar um PDF não envia convites. Em envios individuais, o membro pode reutilizar o PDF que preparou por até 23 horas. Depois de 24 horas, a limpeza automática pode excluir apenas um upload que a Assinafy ainda informa como não enviado e que nenhum envio válido referencia.
+
+### Enviar um envelope
+
+1. Confirme se o plano inclui Envelopes. Escolha o primeiro PDF e marque os demais em **Incluir outros PDFs no mesmo envelope**. Use de 2 a 20 arquivos do mesmo registro.
+2. Informe um e-mail para cada signatário, inclusive para convites por WhatsApp. Todos assinam todos os PDFs, sem ordem de assinatura. Um titular de certificado digital precisa ser o único signatário do envelope.
+3. Confira os arquivos e o custo conjunto. Ao preparar, o app pode cadastrar signatários na Assinafy para calcular a estimativa. Se você voltar e preparar novamente, o app carrega os arquivos de novo. O envelope conta como um documento do plano. As assinaturas com certificado digital são cobradas por arquivo.
+4. Confirme uma vez. Cada pessoa recebe um convite para o conjunto. Abra cada Documento Assinafy para acompanhar as assinaturas, consultar o contrato e baixar os arquivos. Para reenviar o convite ou cancelar o envelope, abra o conjunto na Assinafy.
+
+### Assinar dentro do Twenty
+
+1. O administrador precisa do recurso Embed e de uma chave de API do mesmo workspace da Assinafy. Cadastre na Assinafy a origem exata do servidor Twenty, com protocolo, domínio e porta quando necessária, sem caminho. Exemplo fictício `https://crm.example.invalid`. A conexão OAuth pode enviar os documentos.
+2. Publique [a página de assinatura](https://github.com/assinafy/twenty-crm-app/blob/main/signing/assinafy-sign.html) em `/assinafy-sign.html` nessa origem, sem redirecionamento. O administrador precisa poder servir esse arquivo no domínio do Twenty. A instalação pelo marketplace, por si só, não publica a página. Se essa configuração não estiver disponível, use o convite normal.
+3. No envio de um PDF, modelo ou envelope, escolha E-mail ou WhatsApp e marque **Permitir assinatura dentro do Twenty**. Informe o e-mail verificado que a pessoa usa no Twenty. O convite normal continua disponível.
+4. O signatário entra no Twenty, abre o Documento Assinafy e seleciona **Assinar com meu e-mail verificado**. É preciso ter acesso ao registro e estar na etapa de assinatura. O app confere o e-mail do membro e a solicitação atual na Assinafy.
+5. Selecione **Abrir assinatura em nova aba**, confira os documentos e informe o código do convite. A sessão é de uso único e precisa ser aberta em até cinco minutos. Depois de assinar, volte ao painel e selecione **Atualizar**. Para voltar à assinatura, abra uma nova sessão. Se a página não carregar, use o convite recebido.
 
 ## Acompanhamento e contratos
 
@@ -84,7 +99,7 @@ A ação de workflow aceita um PDF ou modelo, pessoas do CRM, nome, mensagem, pr
 ## Permissões e dados
 
 - A função do app lê Pessoas, Empresas, Oportunidades e Anexos, sem alterá-los, e gerencia somente Documentos Assinafy. Para enviar, o membro precisa ler o registro de origem e criar e alterar Documentos Assinafy. As demais ações também respeitam suas permissões.
-- Status, sincronização, contratos, workflows e uploads dos PDFs assinados gravam como aplicação. A criação do registro Enviando usa o membro que confirmou o envio.
+- Status, sincronização, contratos, workflows e uploads dos PDFs assinados gravam como aplicação. O app reserva cada registro com as permissões do membro, preenche os campos protegidos como aplicação e verifica se o membro pode atualizar o registro vinculado.
 - A Assinafy recebe o PDF, nome, mensagem, prazo, condições contratuais e os dados necessários de cada signatário. CPF/CNPJ, certificado, senha e evidências biométricas nunca são guardados no Twenty.
 - O Twenty guarda IDs, status, contatos dos signatários, métodos escolhidos, arquivos assinados e o resumo permitido do contrato. Links de assinatura não são guardados.
 - Tokens OAuth ficam no Twenty. Chaves, tokens, segredos, links, respostas da Assinafy e contatos dos signatários não entram em logs.
@@ -108,6 +123,8 @@ A ação de workflow aceita um PDF ou modelo, pessoas do CRM, nome, mensagem, pr
 | `ACCOUNT_REQUIRED` | Configure `ASSINAFY_ACCOUNT_ID` ou mantenha as conexões compartilhadas no mesmo workspace Assinafy. |
 | `INSUFFICIENT_RESOURCES` ou `COST_LIMIT_EXCEEDED` | Regularize o plano, adicione documentos/créditos ou aumente o limite do workflow. |
 | `COST_CHANGED` | Confira a nova estimativa e confirme novamente. |
+| `EMAIL_LIMIT_REACHED` | Aguarde a renovação da cota diária de convites por e-mail do plano gratuito ou altere o plano. A estimativa de créditos não reserva essa cota. |
+| `EMBED_UNAVAILABLE` | Confira o e-mail verificado, a etapa, o plano, a origem cadastrada e a chave do workspace. |
 | `UNCERTAIN` | Confira o documento na Assinafy antes de tentar qualquer novo envio ou reenvio. |
 | `CONTRACT_CHANGED` ou `CONTRACT_UNCERTAIN` | Selecione Atualizar contrato, confira o resultado e só então altere novamente. |
 | Webhooks ainda não registrados | Aguarde uma execução de até 15 minutos; confira a URL pública, o espaço de endpoint e a permissão `webhooks:write`. |

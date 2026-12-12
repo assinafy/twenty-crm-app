@@ -14,6 +14,13 @@ const whatsappSigner = buildSignerInput({
 });
 
 describe('upsertSigners', () => {
+  it('rejects a malformed signer before updating a profile', async () => {
+    const fake = fakeAssinafyClient();
+    fake.signers.create.mockResolvedValue({ id: '', full_name: 'Ana', email: null });
+    await expect(upsertSigners(fake.client, [whatsappSigner])).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(fake.signers.update).not.toHaveBeenCalled();
+  });
+
   it('creates each signer in order and skips the update when nothing differs', async () => {
     const fake = fakeAssinafyClient();
     fake.signers.create

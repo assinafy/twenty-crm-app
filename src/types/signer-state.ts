@@ -3,6 +3,8 @@ export type SignerState =
   | 'SIGNED'
   | 'DECLINED'
   | 'DELIVERY_FAILED'
+  | 'DELIVERED'
+  | 'OPENED'
   | 'NOT_SIGNED'
   | 'INVITED'
   | 'WAITING'

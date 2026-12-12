@@ -22,6 +22,7 @@ export const SignersStep = ({ state, dispatch, onPrepare }: SignersStepProps) =>
   const { t } = useTranslate();
   const { draft, context } = state;
   const pdf = draft.sourceType === 'PDF';
+  const envelope = pdf && Boolean(draft.additionalAttachmentIds?.length);
   const roles = context.templates.find((template) => template.id === draft.templateId)?.signerRoles ?? [];
   const contacts = [...context.suggestedSigners, ...context.additionalContacts];
   const hasCertificate = requiresSigningOrder(draft.signers);
@@ -52,17 +53,23 @@ export const SignersStep = ({ state, dispatch, onPrepare }: SignersStepProps) =>
           </Button>
         </div>
       ) : null}
-      <CheckboxInput
-        label={t('Assinar um por vez, na ordem da lista')}
-        checked={draft.sequential || hasCertificate}
-        disabled={hasCertificate || state.preparing}
-        onToggle={() => dispatch({ type: 'TOGGLE_SEQUENTIAL' })}
-        hint={
-          hasCertificate
-            ? t('Obrigatório com certificado digital, para que cada titular de certificado assine em sua própria etapa.')
-            : undefined
-        }
-      />
+      {envelope ? (
+        <p style={FIELD_STYLES.muted}>
+          {t('O envelope exige e-mail para todos e assinatura simultânea. Com certificado digital, inclua só um titular. A preparação cadastra os signatários que faltam na Assinafy.')}
+        </p>
+      ) : (
+        <CheckboxInput
+          label={t('Assinar um por vez, na ordem da lista')}
+          checked={draft.sequential || hasCertificate}
+          disabled={hasCertificate || state.preparing}
+          onToggle={() => dispatch({ type: 'TOGGLE_SEQUENTIAL' })}
+          hint={
+            hasCertificate
+              ? t('Obrigatório com certificado digital, para que cada titular de certificado assine em sua própria etapa.')
+              : undefined
+          }
+        />
+      )}
       {draft.signers.some((signer) => signer.notificationMethod === 'Whatsapp') ? (
         <Callout
           status="warning"

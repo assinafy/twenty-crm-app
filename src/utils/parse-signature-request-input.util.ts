@@ -2,6 +2,7 @@ import {
   MAX_ASSINAFY_ID_LENGTH,
   MAX_EDITOR_FIELD_VALUE_LENGTH,
   MAX_EDITOR_FIELDS,
+  MAX_ENVELOPE_DOCUMENTS,
   MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
   MIN_EXPIRATION_MINUTES,
@@ -28,7 +29,7 @@ const BODY_KEYS = [
   'sequential',
   'assinafyDocumentId',
 ];
-const PDF_SOURCE_KEYS = ['type', 'attachmentId'];
+const PDF_SOURCE_KEYS = ['type', 'attachmentId', 'additionalAttachmentIds'];
 const TEMPLATE_SOURCE_KEYS = ['type', 'templateId', 'editorFields'];
 
 const readSource = (raw: unknown): SignatureSource => {
@@ -38,7 +39,13 @@ const readSource = (raw: unknown): SignatureSource => {
   if (sourceType === 'PDF') {
     const source = expectObject(raw, 'source', PDF_SOURCE_KEYS);
 
-    return { type: 'PDF', attachmentId: readUuid(source.attachmentId, 'source.attachmentId') };
+    const attachmentId = readUuid(source.attachmentId, 'source.attachmentId');
+    const additional = readArray(source.additionalAttachmentIds, 'source.additionalAttachmentIds', { min: 0, max: MAX_ENVELOPE_DOCUMENTS - 1 })
+      .map((id) => readUuid(id, 'source.additionalAttachmentIds'));
+    if (new Set([attachmentId, ...additional]).size !== additional.length + 1) {
+      throw invalidInput('source.additionalAttachmentIds', 'duplicate');
+    }
+    return { type: 'PDF', attachmentId, ...(additional.length ? { additionalAttachmentIds: additional } : {}) };
   }
 
   const source = expectObject(raw, 'source', TEMPLATE_SOURCE_KEYS);
@@ -89,6 +96,13 @@ export const parseSignatureRequestInput = (
 
   const assinafyDocumentId = readString(input.assinafyDocumentId, 'assinafyDocumentId', { test: isAssinafyId });
 
+  if (source.type === 'PDF' && source.additionalAttachmentIds) {
+    if (input.sequential || name.includes('<') || signers.some((signer) => !signer.email) ||
+      (signers.length > 1 && signers.some((signer) => signer.verificationMethod === 'DigitalCertificate'))) {
+      throw invalidInput('source.additionalAttachmentIds', 'unsupported');
+    }
+    if (minimumMinutes !== null && assinafyDocumentId !== null) throw invalidInput('assinafyDocumentId', 'not_allowed');
+  }
   if (source.type === 'TEMPLATE' && assinafyDocumentId !== null) {
     throw invalidInput('assinafyDocumentId', 'not_allowed');
   }

@@ -56,6 +56,7 @@ export const prepare = async (token: string, request: object): Promise<PreparedS
 export const sendBody = (request: object, prepared: PreparedSignatureRequest, requestId = crypto.randomUUID()) => ({
   ...request,
   assinafyDocumentId: prepared.assinafyDocumentId,
+  ...(prepared.additionalDocumentIds ? { additionalDocumentIds: prepared.additionalDocumentIds } : {}),
   requestId,
   accountId: prepared.accountId,
   expectedTotalCredits: prepared.estimate.totalCredits,
@@ -77,6 +78,7 @@ export type DocumentRow = {
   name: string;
   status: string;
   requestId: string | null;
+  assinafyEnvelopeId: string | null;
   assinafyDocumentId: string | null;
   assinafyAccountId: string | null;
   assinafyAssignmentId: string | null;
@@ -93,7 +95,7 @@ export const findDocumentRecords = async (filter: Record<string, unknown>): Prom
   const { assinafyDocuments } = await graphql<{ assinafyDocuments: { edges: Array<{ node: DocumentRow }> } }>(
     'graphql',
     `query ($filter: AssinafyDocumentFilterInput) { assinafyDocuments(filter: $filter) { edges { node {
-      id name status requestId assinafyDocumentId assinafyAccountId assinafyAssignmentId signerCount signedCount signers
+      id name status requestId assinafyDocumentId assinafyEnvelopeId assinafyAccountId assinafyAssignmentId signerCount signedCount signers
       lastError lastSyncedAt sentAt personId } } } }`,
     { filter },
   );

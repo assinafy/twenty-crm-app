@@ -50,6 +50,15 @@ describe('getDocumentStatusHandler', () => {
     expect(refresh).toHaveBeenCalledWith(input, ctx);
   });
 
+  it('describes invitation progress without implying a signature', async () => {
+    refresh.mockResolvedValue(summary('PENDING_SIGNATURE', [
+      { name: 'Ana', deliveryStatus: 'delivered' },
+      { name: 'Bia', deliveryStatus: 'opened' },
+    ]));
+    const { text } = await getDocumentStatusHandler(input, memberContext());
+    expect(text).toContain('Ana (convite entregue), Bia (convite aberto)');
+  });
+
   it('names the declining signer, the reason and the completion date', async () => {
     refresh.mockResolvedValue(
       toDocumentSummary(

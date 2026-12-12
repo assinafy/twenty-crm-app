@@ -57,6 +57,7 @@ describe('toAssinafyDocumentRecord', () => {
       contractStatus: 'ACTIVE' as const,
       contractDetails: toContractSummary(buildContract(), 'doc-1'),
       contractSyncedAt: '2026-01-02T00:00:00.000Z',
+      assinafyEnvelopeId: null,
       assinafyDocumentId: 'doc-1',
       assinafyAccountId: 'account-1',
       assinafyAssignmentId: 'assignment-1',
@@ -89,6 +90,7 @@ describe('toAssinafyDocumentRecord', () => {
       contractStatus: null,
       contractDetails: null,
       contractSyncedAt: null,
+      assinafyEnvelopeId: null,
       assinafyDocumentId: null,
       assinafyAccountId: null,
       assinafyAssignmentId: null,
@@ -116,6 +118,7 @@ describe('toAssinafyDocumentRecord', () => {
       id: 'record-1',
       updatedAt: '2026-01-02T00:00:00.000Z',
       name: '',
+      assinafyEnvelopeId: null,
       assinafyDocumentId: '',
       assinafyAccountId: '',
       assinafyAssignmentId: '',
@@ -127,6 +130,7 @@ describe('toAssinafyDocumentRecord', () => {
 
     expect(record).toMatchObject({
       name: null,
+      assinafyEnvelopeId: null,
       assinafyDocumentId: null,
       assinafyAccountId: null,
       assinafyAssignmentId: null,

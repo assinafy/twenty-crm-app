@@ -22,6 +22,7 @@ const toSignerInput = (signer: SignerDraft): SignerInput => {
 
   return {
     name: signer.name.trim(),
+    ...(signer.embedded ? { embedded: true } : {}),
     email: signer.email.trim() || null,
     // Assinafy only receives the phone of a WhatsApp invitation, so a stale CRM phone never blocks an email signer.
     phone: signer.notificationMethod === 'Whatsapp' && phone ? (normalizePhone(phone) ?? phone) : null,
@@ -43,12 +44,13 @@ export const buildSignatureRequestInput = (
   assinafyDocumentId: string | null,
 ): SignatureRequestInput => {
   const signers = draft.signers.map(toSignerInput);
+  const additional = draft.sourceType === 'PDF' ? draft.additionalAttachmentIds : undefined;
 
   return {
     recordId,
     source:
       draft.sourceType === 'PDF'
-        ? { type: 'PDF', attachmentId: draft.attachmentId ?? '' }
+        ? { type: 'PDF', attachmentId: draft.attachmentId ?? '', ...(additional?.length ? { additionalAttachmentIds: additional } : {}) }
         : {
             type: 'TEMPLATE',
             templateId: draft.templateId ?? '',
@@ -61,7 +63,7 @@ export const buildSignatureRequestInput = (
     signers,
     message: draft.message.trim() || null,
     expiresAt: toDeadline(draft.expiresOn),
-    sequential: draft.sequential || requiresSigningOrder(signers),
+    sequential: !additional?.length && (draft.sequential || requiresSigningOrder(signers)),
     assinafyDocumentId: draft.sourceType === 'PDF' ? assinafyDocumentId : null,
   };
 };

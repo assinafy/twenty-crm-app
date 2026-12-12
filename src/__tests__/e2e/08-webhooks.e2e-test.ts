@@ -93,7 +93,17 @@ describe('webhooks', () => {
     expect(after?.lastError || null).toBeNull();
     expect((await simulator.logSince(mark)).some(({ method, path }) => method === 'GET' && path === `/v1/documents/${documentId}`)).toBe(true);
 
-    await waitUntilProcessed(documentId ?? '', 'pending_signature');
+    for (const event of ['signature_request_delivered', 'signature_request_opened']) {
+      const start = await simulator.mark();
+      expect(await simulator.deliverWebhook(event, documentId)).toEqual([
+        { endpointId: endpoint.id, status: 200, body: JSON.stringify({ outcome: 'synced' }) },
+      ]);
+      expect(await simulator.logSince(start)).toContainEqual(
+        expect.objectContaining({ method: 'GET', path: `/v1/documents/${documentId}` }),
+      );
+    }
+
+    await waitUntilProcessed(documentId, 'pending_signature');
     expect(await callRoute('/s/assinafy/documents/cancel', token, { documentRecordId: summary.documentRecordId })).toMatchObject({
       ok: true,
       status: 'CANCELLED',

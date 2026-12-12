@@ -176,8 +176,10 @@ export const teardown = async () => {
   if (!accepted) return;
 
   await step('sandbox cleanup', async () => {
-    const deleted = await cleanUpSandboxDocuments(await simulator.log(), required('ASSINAFY_SANDBOX_API_KEY'));
-    console.warn(`[e2e] teardown: deleted ${deleted} open sandbox document(s) left by the run`);
+    const cleaned = await cleanUpSandboxDocuments(
+      await simulator.log(), required('ASSINAFY_SANDBOX_API_KEY'), required('ASSINAFY_SANDBOX_ACCOUNT_ID'),
+    );
+    console.warn(`[e2e] teardown: cleaned up ${cleaned} open test document(s)`);
   });
 
   if (keepInstalled) {

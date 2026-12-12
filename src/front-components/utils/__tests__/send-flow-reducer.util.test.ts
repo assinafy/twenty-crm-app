@@ -9,6 +9,9 @@ import {
   reviewState,
   summary,
 } from 'src/front-components/utils/__tests__/send-flow-fixtures';
+import { buildSendRequest } from 'src/front-components/utils/build-send-request.util';
+import { parseSendSignatureRequestInput } from 'src/utils/parse-send-signature-request-input.util';
+import { findDraftError } from 'src/front-components/utils/find-draft-error.util';
 import { buildSignatureRequestInput } from 'src/front-components/utils/build-signature-request-input.util';
 import { createSendFlowState } from 'src/front-components/utils/create-send-flow-state.util';
 import { getErrorMessage } from 'src/front-components/utils/get-error-message.util';
@@ -23,6 +26,35 @@ const run = (state: SendFlowState, ...actions: SendFlowAction[]): SendFlowState 
 const initial = () => createSendFlowState(CONTEXT);
 
 describe('sendFlowReducer — draft edits', () => {
+  it('keeps an unknown file out of an envelope', () => {
+    const state = initial();
+    expect(run(state, { type: 'TOGGLE_ATTACHMENT', attachmentId: 'missing' })).toBe(state);
+  });
+
+  it('keeps the reviewed PDFs and embedded signer together through the server parser', () => {
+    const draft = run(reviewState({ context: CONTEXT }), { type: 'TOGGLE_ATTACHMENT', attachmentId: ANNEX_ID }, { type: 'TOGGLE_EMBED', index: 0 });
+    const now = new Date();
+    expect(findDraftError(draft, 'SIGNERS', now)).toBeNull();
+    const quote = { ...prepared(), additionalDocumentIds: ['doc-2'] };
+    const state = run(draft, { type: 'PREPARE_SUCCEEDED', prepared: quote });
+    const body = buildSendRequest(state, () => CONTRACT_ID)!;
+    const parsed = parseSendSignatureRequestInput(body, now);
+    expect(parsed.source).toMatchObject({ additionalAttachmentIds: [ANNEX_ID] });
+    expect(parsed.additionalDocumentIds).toEqual(['doc-2']);
+    expect(parsed.signers[0]?.embedded).toBe(true);
+    for (const patch of [
+      { additionalDocumentIds: [body.assinafyDocumentId] }, { sequential: true },
+      { source: { ...body.source, additionalAttachmentIds: [CONTRACT_ID] } },
+      { signers: [{ ...body.signers[0], embedded: 'yes' }] },
+      { signers: [{ ...body.signers[0], verificationMethod: 'DigitalCertificate' }] },
+    ]) {
+      expect(() => parseSendSignatureRequestInput({ ...body, ...patch }, now)).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    }
+    const single = run(draft, { type: 'TOGGLE_ATTACHMENT', attachmentId: ANNEX_ID }, { type: 'SET_VERIFICATION', index: 0, method: 'DigitalCertificate' });
+    expect(single.draft.additionalAttachmentIds).toEqual([]);
+    expect(single.draft.signers[0]?.embedded).toBe(false);
+  });
+
   it('invalidates the reviewed estimate and confirmation on any edit', () => {
     const state = run(reviewState({ confirmed: true }), {
       type: 'SET_TEXT',

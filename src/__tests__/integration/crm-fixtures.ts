@@ -4,6 +4,7 @@ import { buildPdf } from 'src/__tests__/fixtures/build-pdf';
 import { coreClient, metadataClient, USER_TOKEN } from 'src/__tests__/integration/twenty-api';
 
 export type CrmFixtures = {
+  attachPdf: () => Promise<{ id: string }>;
   company: { id: string };
   // The signer: works at the company, has a Brazilian mobile number and the PDF attachment.
   person: { id: string; email: string };
@@ -87,6 +88,7 @@ export const createCrmFixtures = async (cleanup: Array<() => Promise<unknown>>):
   const textAttachment = await attach(Buffer.from('meeting notes\n'), 'notes.txt');
 
   return {
+    attachPdf: () => attach(buildPdf('Anexo'), 'Anexo.pdf'),
     company: { id: company!.id },
     person,
     colleague,

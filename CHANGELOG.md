@@ -5,6 +5,19 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-12
+
+### Adicionado
+
+- Envio de até 20 PDFs em um envelope com estimativa única, um convite por signatário e acompanhamento por arquivo.
+- Assinatura em página do servidor Twenty para membros com e-mail verificado correspondente ao signatário.
+- Indicação de entrega e abertura de convites no painel e nas respostas de status da IA.
+
+### Corrigido
+
+- O limite diário de convites por e-mail do plano gratuito tem uma mensagem própria.
+- Uma resposta de envio sem identificador válido deixa o documento pendente de conferência e impede o reenvio automático.
+
 ## [1.6.4] - 2026-12-08
 
 ### Corrigido
@@ -218,6 +231,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.7.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.0
 [1.6.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.1
 [1.6.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.0
 [1.4.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.4.1

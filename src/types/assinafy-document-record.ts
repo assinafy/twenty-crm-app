@@ -12,6 +12,7 @@ export type AssinafyDocumentRecord = {
   contractDetails: ContractSummary | null;
   contractSyncedAt: string | null;
   assinafyDocumentId: string | null;
+  assinafyEnvelopeId: string | null;
   assinafyAccountId: string | null;
   assinafyAssignmentId: string | null;
   requestId: string | null;

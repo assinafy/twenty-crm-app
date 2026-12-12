@@ -22,7 +22,11 @@ export const getSignerState = (signer: StoredSigner, status: DocumentStatus | nu
   ) {
     return 'NOT_SIGNED';
   }
-  if (signer.notified !== false) return 'INVITED';
+  if (signer.notified !== false) {
+    if (signer.deliveryStatus === 'opened') return 'OPENED';
+    if (signer.deliveryStatus === 'delivered') return 'DELIVERED';
+    return 'INVITED';
+  }
   // In a signing order, later steps are notified once the earlier ones signed; the first step has no one to wait for.
   return signer.step !== null && signer.step > 1 ? 'WAITING' : 'NOT_INVITED';
 };

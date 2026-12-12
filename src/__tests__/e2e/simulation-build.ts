@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 
 import { runTwenty } from 'src/__tests__/integration/run-twenty';
 
-import { CRON_REWRITE, ENDPOINT_REWRITES } from 'src/__tests__/e2e/e2e-constants';
+import { CRON_REWRITE, ENDPOINT_REWRITES, SIM_URL } from 'src/__tests__/e2e/e2e-constants';
 
 const EXCLUDED_TOP_LEVEL = new Set(['node_modules', '.git', '.twenty', 'coverage', '.env']);
 
@@ -21,6 +21,9 @@ export const createSimulationCopy = async (appPath: string): Promise<string> => 
     await symlink(join(appPath, 'node_modules'), join(copyPath, 'node_modules'), 'dir');
 
     await rewriteExactlyOnce(copyPath, 'src/constants/assinafy.ts', ENDPOINT_REWRITES);
+    await rewriteExactlyOnce(copyPath, 'src/logic-functions/handlers/embed-session.handler.ts', [{
+      from: 'await fetch(page,', to: `await fetch('${SIM_URL}/assinafy-sign.html',`,
+    }]);
     await rewriteExactlyOnce(copyPath, 'src/logic-functions/sync-assinafy-documents.logic-function.ts', [CRON_REWRITE]);
     // Registration requires HTTPS; the simulator delivers this exact local test route over HTTP.
     await rewriteExactlyOnce(copyPath, 'src/utils/get-webhook-route.util.ts', [{

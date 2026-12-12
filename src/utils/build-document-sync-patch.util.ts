@@ -4,6 +4,7 @@ import { DOCUMENT_STATUS } from 'src/constants/document-status';
 import { type AssinafyDocumentPatch } from 'src/types/assinafy-document-patch';
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
 import { isFinalStatus } from 'src/utils/is-final-status.util';
+import { isAssinafyId } from 'src/utils/is-assinafy-id.util';
 import { mapAssignmentSigners } from 'src/utils/map-assignment-signers.util';
 import { mapAssinafyStatus } from 'src/utils/map-assinafy-status.util';
 import { sanitizeProviderMessage } from 'src/utils/sanitize-provider-message.util';
@@ -52,6 +53,7 @@ export const buildDocumentSyncPatch = ({
   return {
     status,
     ...progress,
+    ...(isAssinafyId(details.envelope_id) ? { assinafyEnvelopeId: details.envelope_id } : {}),
     ...(status === DOCUMENT_STATUS.CERTIFICATED ? { signedCount: progress.signerCount ?? record.signerCount } : {}),
     declineReason: sanitizeDeclineReason(details.decline_reason) ?? sanitizeDeclineReason(record.declineReason),
     completedAt:

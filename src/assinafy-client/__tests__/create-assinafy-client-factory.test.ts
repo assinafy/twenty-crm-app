@@ -34,7 +34,7 @@ const record = (client: AssinafyClient, status = 200): SentRequest[] => {
 describe('createAssinafyClientFactory', () => {
   const create = createAssinafyClientFactory(BASE_URL);
 
-  it('adds expand=assignment to GET /documents/{id} only', async () => {
+  it('keeps default document details free of unsupported expansions', async () => {
     const client = create(oauth);
     const sent = record(client);
 
@@ -44,7 +44,7 @@ describe('createAssinafyClientFactory', () => {
     await client.documents.delete('doc-1');
 
     expect(sent.map(({ method, url, params }) => ({ method, url, params }))).toEqual([
-      { method: 'get', url: '/documents/doc-1', params: { expand: 'assignment' } },
+      { method: 'get', url: '/documents/doc-1', params: undefined },
       { method: 'get', url: '/documents/statuses', params: undefined },
       { method: 'get', url: '/documents/doc-1/activities', params: {} },
       { method: 'delete', url: '/documents/doc-1', params: undefined },
@@ -55,9 +55,9 @@ describe('createAssinafyClientFactory', () => {
     const client = create(oauth);
     const sent = record(client);
 
-    await client.getAxiosInstance().get('/documents/doc-1', { params: { page: 2 } });
+    await client.documents.details('doc-1', { expand: ['envelope_id'] });
 
-    expect(sent[0]?.params).toEqual({ page: 2, expand: 'assignment' });
+    expect(sent[0]?.params).toEqual({ expand: 'envelope_id' });
   });
 
   it('sends an OAuth credential as a bearer token and an API key as X-Api-Key', async () => {

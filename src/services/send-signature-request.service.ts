@@ -1,4 +1,6 @@
-import { type IAssignment, type IDocumentDetailsResponse } from '@assinafy/sdk';
+import { randomUUID } from 'node:crypto';
+
+import { type IAssignment } from '@assinafy/sdk';
 
 import { selectSendCredential } from 'src/assinafy-client/select-send-credential';
 import { DOCUMENT_STATUS } from 'src/constants/document-status';
@@ -14,6 +16,8 @@ import { assertSendableUpload } from 'src/services/assert-sendable-upload.servic
 import { estimateSignatureRequest } from 'src/services/estimate-signature-request.service';
 import { findSignatureTemplate } from 'src/services/find-signature-template.service';
 import { forgetPendingUpload } from 'src/services/forget-pending-upload.service';
+import { quoteEnvelope } from 'src/services/quote-envelope.service';
+import { readUpload } from 'src/services/read-upload.service';
 import { upsertSigners } from 'src/services/upsert-signers.service';
 import { type AssinafyDocumentPatch } from 'src/types/assinafy-document-patch';
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
@@ -37,7 +41,7 @@ import { toDocumentSummary } from 'src/utils/to-document-summary.util';
 import { toCents } from 'src/utils/to-cents.util';
 import { validateExpiresAt } from 'src/utils/validate-expires-at.util';
 
-type Delivery = { documentId: string; assignment: IAssignment | null };
+type Delivery = { envelopeId?: string; documentId: string | null; assignment: IAssignment | null };
 
 const workspaceChanged = (): AppFailure =>
   new AppFailure('INVALID_STATE', 'O workspace da Assinafy mudou. Revise a solicitação novamente.');
@@ -51,12 +55,7 @@ const assertUnsentUpload = async (
   documentId: string,
   member: boolean,
 ): Promise<DocumentSummary | null> => {
-  let details: IDocumentDetailsResponse;
-  try {
-    details = await client.documents.details(documentId);
-  } catch (error) {
-    throw toAppError(error, 'read');
-  }
+  const details = await readUpload(client, documentId);
   if (details.account_id !== accountId) {
     throw workspaceChanged();
   }
@@ -71,31 +70,6 @@ const assertUnsentUpload = async (
     await assertSendableUpload(documentId, accountId, ctx.userWorkspaceId, ctx.now());
   }
   assertReusableUpload(details, accountId);
-  return null;
-};
-
-// Everything that cannot send or charge: runs before the SENDING record is claimed, so a changed price, an
-// insufficient balance or an upload that was already sent never leaves a record (or a timeline entry) behind.
-const checkBeforeClaim = async (
-  ctx: Pick<HandlerContext, 'now' | 'userCore' | 'userWorkspaceId'>,
-  input: SendSignatureRequestInput,
-  resolved: ResolvedCredential,
-  documentId: string | null,
-  member: boolean,
-): Promise<DocumentSummary | null> => {
-  validateExpiresAt(input.expiresAt, ctx.now(), SEND_MIN_EXPIRATION_MINUTES);
-
-  if (documentId !== null) {
-    const alreadySent = await assertUnsentUpload(ctx, resolved, documentId, member);
-    if (alreadySent) {
-      return alreadySent;
-    }
-  }
-
-  assertEstimateUnchanged(await estimateSignatureRequest(resolved, input, documentId), {
-    totalCredits: input.expectedTotalCredits,
-    documents: input.expectedDocuments,
-  });
   return null;
 };
 
@@ -140,20 +114,21 @@ const deliver = async (
         ...(editorFields.length > 0 ? { editor_fields: editorFields } : {}),
       });
       // A 2xx without a usable document id cannot be tracked: it is recorded as unconfirmed, never as pending.
-      const id: unknown = (created as { id?: unknown } | null | undefined)?.id;
-      if (typeof id !== 'string' || !isAssinafyId(id)) {
+      const id = created?.id;
+      if (!isAssinafyId(id)) {
         throw new TypeError('createFromTemplate answered without a document id');
       }
       return { documentId: id, assignment: created.assignment ?? null };
     });
   }
 
-  if (documentId === null) {
-    throw new AppFailure('INTERNAL', 'O envio de um PDF exige o documento carregado.');
-  }
+  if (documentId === null) throw invalidInput('assinafyDocumentId', 'required');
   const payload = { method: 'virtual' as const, signers: buildAssignmentSigners(signers, input.sequential), ...options };
-  const assignment = await billable(() => resolved.client.assignments.create(documentId, payload));
-  return { documentId, assignment };
+  return billable(async () => {
+    const assignment = await resolved.client.assignments.create(documentId, payload);
+    if (!isAssinafyId(assignment?.id)) throw new TypeError('Missing assignment ID');
+    return { documentId, assignment };
+  });
 };
 
 // The request is out: a failed Twenty write must not report it as failed (the user would send it again).
@@ -166,6 +141,7 @@ const recordDelivery = async (
     status: DOCUMENT_STATUS.PENDING_SIGNATURE,
     sentAt: ctx.now().toISOString(),
     assinafyDocumentId: delivery.documentId,
+    ...(delivery.envelopeId ? { assinafyEnvelopeId: delivery.envelopeId } : {}),
     assinafyAssignmentId: delivery.assignment?.id ?? null,
     signers: mapAssignmentSigners(delivery.assignment, null),
     lastError: null,
@@ -242,19 +218,39 @@ export const sendSignatureRequest = async (
   }
   const template =
     source.type === 'TEMPLATE' ? await findSignatureTemplate(resolved.client, source, input.signers) : null;
-  const alreadySent = await checkBeforeClaim(ctx, input, resolved, documentId, credential === undefined);
-  if (alreadySent) {
-    return alreadySent;
+  const envelopeIds = input.additionalDocumentIds && documentId ? [documentId, ...input.additionalDocumentIds] : null;
+  let envelope: Awaited<ReturnType<typeof quoteEnvelope>> | undefined;
+  validateExpiresAt(input.expiresAt, ctx.now(), SEND_MIN_EXPIRATION_MINUTES);
+  if (envelopeIds && source.type === 'PDF') {
+    const attachments = [source.attachmentId, ...(source.additionalAttachmentIds ?? [])];
+    for (const [index, id] of envelopeIds.entries()) {
+      await assertSendableUpload(id, resolved.accountId, ctx.userWorkspaceId, ctx.now(), attachments[index]);
+      const details = await readUpload(resolved.client, id);
+      assertReusableUpload(details, resolved.accountId);
+      if (details.status !== 'metadata_ready' || await findUploadReference(ctx.appCore, id)) {
+        throw new AppFailure('INVALID_STATE', 'Um arquivo do envelope não está disponível para envio.');
+      }
+    }
+    envelope = await quoteEnvelope(resolved, input, envelopeIds);
+  } else if (documentId !== null) {
+    const alreadySent = await assertUnsentUpload(ctx, resolved, documentId, credential === undefined);
+    if (alreadySent) return alreadySent;
   }
 
-  let sending: AssinafyDocumentRecord;
-  try {
-    sending = await createAssinafyDocument(ctx.userCore, {
-      name: input.name,
+  // A changed price never leaves a reservation or timeline entry behind.
+  const estimate = envelope?.estimate ?? await estimateSignatureRequest(resolved, input, documentId);
+  assertEstimateUnchanged(estimate, {
+    totalCredits: input.expectedTotalCredits,
+    documents: input.expectedDocuments,
+  });
+
+  const claim = (id: string | null, index: number) =>
+    createAssinafyDocument(ctx.userCore, {
+      name: envelopeIds ? `${input.name} (${index + 1}/${envelopeIds.length})` : input.name,
       status: DOCUMENT_STATUS.SENDING,
-      requestId: input.requestId,
+      requestId: index === 0 ? input.requestId : randomUUID(),
       assinafyAccountId: resolved.accountId,
-      assinafyDocumentId: documentId,
+      assinafyDocumentId: id,
       templateName: template?.name ?? null,
       expiresAt: input.expiresAt,
       signerCount: input.signers.length,
@@ -263,6 +259,10 @@ export const sendSignatureRequest = async (
       companyId: record.objectNameSingular === 'company' ? record.id : null,
       opportunityId: record.objectNameSingular === 'opportunity' ? record.id : null,
     }, ctx.appCore);
+
+  let sending: AssinafyDocumentRecord;
+  try {
+    sending = await claim(documentId, 0);
   } catch (error) {
     // Checked before anything billable ran: nothing was sent, so the member gets a definite answer.
     if (isPermissionDenied(error)) {
@@ -275,6 +275,37 @@ export const sendSignatureRequest = async (
       throw error;
     }
     return toDocumentSummary(concurrent);
+  }
+
+  if (envelope && envelopeIds) {
+    const rows = [sending];
+    const { payload } = envelope;
+    let envelopeId: string;
+    try {
+      for (const id of envelopeIds.slice(1)) rows.push(await claim(id, rows.length));
+      for (const update of envelope.updates) await update();
+      assertTimeForBillableCall(ctx, input.deadlineMs);
+      const client = ctx.createAssinafyClient(resolved.credential, { accountId: resolved.accountId, maxRetries: 0 });
+      envelopeId = await billable(async () => {
+        const created = await client.envelopes.create(
+          { ...payload, max_total_credits: toCents(input.expectedTotalCredits) / 100 },
+          { idempotencyKey: input.requestId },
+        );
+        if (!isAssinafyId(created?.id) || created.documents.length !== envelopeIds.length ||
+          !created.documents.every(({ id }, index) => id === envelopeIds[index])) {
+          throw new TypeError('Unexpected envelope response');
+        }
+        return created.id;
+      });
+    } catch (error) {
+      const failures = await Promise.all(rows.map((row) => recordFailure(ctx, row, error)));
+      throw failures[0];
+    }
+    const summaries = await Promise.all(rows.map((row, index) =>
+      recordDelivery(ctx, row, { documentId: envelopeIds[index] ?? row.assinafyDocumentId, assignment: null, envelopeId }),
+    ));
+    await forgetPendingUpload(...envelopeIds);
+    return summaries[0] ?? toDocumentSummary(sending);
   }
 
   let delivery: Delivery;

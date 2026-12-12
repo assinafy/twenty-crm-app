@@ -147,10 +147,19 @@ export const sendFlowReducer = (state: SendFlowState, action: SendFlowAction): S
         ),
       );
     }
+    case 'TOGGLE_ATTACHMENT': {
+      const ids = draft.additionalAttachmentIds ?? [];
+      const id = action.attachmentId;
+      if (id === draft.attachmentId || !context.attachments.some((file) => file.id === id)) return state;
+      const next = ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+      return editDraft(state, { ...draft, additionalAttachmentIds: next, sequential: false });
+    }
+    case 'TOGGLE_EMBED':
+      return updateSigner(state, action.index, { embedded: !draft.signers[action.index]?.embedded });
     case 'SET_ATTACHMENT': {
       const attachment = context.attachments.find((candidate) => candidate.id === action.attachmentId);
 
-      return editDraft(state, withDefaultName(draft, { ...draft, attachmentId: attachment?.id ?? null }, context));
+      return editDraft(state, withDefaultName(draft, { ...draft, attachmentId: attachment?.id ?? null, additionalAttachmentIds: [] }, context));
     }
     case 'SET_TEMPLATE': {
       const template = context.templates.find((candidate) => candidate.id === action.templateId);
@@ -188,6 +197,7 @@ export const sendFlowReducer = (state: SendFlowState, action: SendFlowAction): S
       // OTP methods require their own channel; the other methods keep the chosen one.
       return updateSigner(state, action.index, {
         verificationMethod: action.method,
+        ...(action.method === 'Email' || action.method === 'Whatsapp' ? {} : { embedded: false }),
         notificationMethod:
           action.method === 'Email' || action.method === 'Whatsapp'
             ? action.method
@@ -242,7 +252,7 @@ export const sendFlowReducer = (state: SendFlowState, action: SendFlowAction): S
         prepared,
         confirmed: false,
         upload:
-          prepared.assinafyDocumentId === null
+          prepared.assinafyDocumentId === null || prepared.additionalDocumentIds
             ? null
             : rememberUpload(state, prepared.assinafyDocumentId, prepared.accountId),
       };

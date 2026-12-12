@@ -53,6 +53,7 @@ const AssinafyDocumentPanel = () => {
 const DocumentPanel = ({ recordId }: { recordId: string }) => {
   const { t } = useTranslate();
   const [version, setVersion] = useState(0);
+  const [sessionUrl, setSessionUrl] = useState<string | null>(null);
   // The record as last read (null once it is gone), tagged with the version it answers; null until the first read.
   const [loaded, setLoaded] = useState<{ version: number; record: AssinafyDocumentRecord | null } | null>(null);
   // The last action's error, kept apart from a failed record read so the read never replaces it.
@@ -245,6 +246,27 @@ const DocumentPanel = ({ recordId }: { recordId: string }) => {
     <div style={FIELD_STYLES.container}>
       <div style={FIELD_STYLES.panel}>
         <h2 style={FIELD_STYLES.title}>{record.name ?? t('Documento sem nome')}</h2>
+        {record.assinafyEnvelopeId ? (
+          <p style={FIELD_STYLES.muted}>{t('Este PDF faz parte de um envelope. Para reenviar ou cancelar o convite de todos os arquivos, abra o envelope na Assinafy.')}</p>
+        ) : null}
+        {record.status === 'PENDING_SIGNATURE' && signers.some((signer) => signer.embedded && !signer.completed) ? (
+          sessionUrl ? (
+            <div style={FIELD_STYLES.stack}>
+              <a href={sessionUrl} target="_blank" rel="noopener noreferrer" style={FIELD_STYLES.download}
+                onClick={() => setSessionUrl(null)}>
+                {t('Abrir assinatura em nova aba (uso único, até 5 minutos)')}
+              </a>
+              <Button onClick={() => { setSessionUrl(null); refresh(); }}>{t('Fechar e atualizar')}</Button>
+            </div>
+          ) : (
+            <Button disabled={locked} onClick={() => void runAction('embed', async () => {
+              const result = await callAppRoute<{ url: string }>('/s/assinafy/documents/embed-session', { documentRecordId });
+              if (!result.ok) return result;
+              setSessionUrl(result.url);
+              return null;
+            })}>{t('Assinar com meu e-mail verificado')}</Button>
+          )
+        ) : null}
         <div style={FIELD_STYLES.row}>
           <StatusTag status={record.status} />
           <span style={FIELD_STYLES.muted}>

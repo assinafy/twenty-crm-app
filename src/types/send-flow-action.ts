@@ -5,6 +5,8 @@ import { type PreparedSignatureRequest } from 'src/types/prepared-signature-requ
 import { type VerificationMethod } from 'src/types/verification-method';
 
 export type SendFlowAction =
+  | { type: 'TOGGLE_ATTACHMENT'; attachmentId: string }
+  | { type: 'TOGGLE_EMBED'; index: number }
   | { type: 'SET_SOURCE_TYPE'; sourceType: 'PDF' | 'TEMPLATE' }
   | { type: 'SET_ATTACHMENT'; attachmentId: string }
   | { type: 'SET_TEMPLATE'; templateId: string }

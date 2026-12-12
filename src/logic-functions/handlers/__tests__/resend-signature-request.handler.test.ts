@@ -50,6 +50,12 @@ const confirm = { ...quote, expectedTotalCredits: 0.45 };
 const memberContext = () => buildContext() as MemberHandlerContext;
 
 describe('resendSignatureRequestHandler', () => {
+  it('refuses individual actions on a grouped invitation', async () => {
+    findDocument.mockResolvedValue(buildDocumentRecord({ assinafyEnvelopeId: 'env-1' }));
+    await expect(resendSignatureRequestHandler(quote, memberContext())).rejects.toMatchObject({ code: 'PROVIDER_REJECTED' });
+    expect(selectCredential).not.toHaveBeenCalled();
+  });
+
   let record: AssinafyDocumentRecord;
 
   beforeEach(() => {

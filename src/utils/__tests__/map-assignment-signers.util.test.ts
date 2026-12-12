@@ -42,6 +42,16 @@ const history = (status: 'sent' | 'failed', at: string | null): INotificationHis
 });
 
 describe('mapAssignmentSigners', () => {
+  it('mirrors only the embedded marker and handles incomplete notification details', () => {
+    const data = assignment([signer()]);
+    data.signers[0]!.notification_history = [null as never];
+    data.signing_urls = [{ signer_id: 'signer-1', embedded: true, url: null }];
+    const storedSigners = mapAssignmentSigners(data, null);
+    expect(storedSigners).toMatchObject([{ embedded: true }]);
+    expect(mapAssignmentSigners({ ...data, signing_urls: {} as never }, storedSigners)).toEqual(storedSigners);
+    expect(mapAssignmentSigners({ ...data, signers: null as never }, storedSigners)).toEqual(storedSigners);
+  });
+
   it('maps signers without signing URLs', () => {
     const result = mapAssignmentSigners(assignment([signer()]), null);
     expect(result).toEqual([
@@ -86,6 +96,17 @@ describe('mapAssignmentSigners', () => {
   it('leaves completed unknown without a previous value', () => {
     const { completed: _completed, ...withoutCompleted } = signer();
     expect(mapAssignmentSigners(assignment([withoutCompleted]), [stored({ id: 'other' })])[0]?.completed).toBeNull();
+  });
+
+  it.each(['delivered', 'opened'] as const)('uses only the latest invitation for %s', (status) => {
+    const first = { ...history('sent', '2026-09-01T10:00:00Z'), status };
+    const next = history('sent', '2026-09-02T10:00:00Z');
+    const result = mapAssignmentSigners(assignment([
+      signer({ notification_history: [first] }),
+      signer({ id: 'signer-2', notification_history: [next, first] }),
+      signer({ id: 'signer-3', notification_history: [{ ...next, status: 'unknown' }] }),
+    ]), null);
+    expect(result.map((item) => item.deliveryStatus)).toEqual([status, undefined, undefined]);
   });
 
   it('flags a failed delivery from the newest history entry', () => {

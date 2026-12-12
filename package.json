@@ -1,6 +1,6 @@
 {
   "name": "@assinafy/twenty-app",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "description": "Envie documentos para assinatura com a Assinafy e gerencie seus contratos pelo Twenty.",
   "license": "MIT",
   "author": "Assinafy",
@@ -56,7 +56,7 @@
     "check:emails": "node scripts/check-no-real-emails.mjs"
   },
   "dependencies": {
-    "@assinafy/sdk": "4.0.2"
+    "@assinafy/sdk": "4.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -48,6 +48,23 @@ const setup = () => {
 const lastPatch = (): AssinafyDocumentPatch | undefined => update.mock.lastCall?.[2];
 
 describe('syncAssinafyDocument — records without an Assinafy answer', () => {
+  it('recovers envelope membership after an interrupted send', async () => {
+    const { fake, sync } = setup();
+    fake.documents.details.mockResolvedValue(documentDetails({
+      status: 'pending_signature', assignment: assignment(), envelope_id: 'env-1',
+    }));
+    await sync(pending({ status: 'UNCERTAIN', assinafyEnvelopeId: null }));
+    expect(lastPatch()).toMatchObject({ status: 'PENDING_SIGNATURE', assinafyEnvelopeId: 'env-1' });
+  });
+
+  it.each([{ id: 'other' }, { account_id: 'other' }])('refuses mismatched details before downloading (%j)', async (patch) => {
+    const { fake, sync } = setup();
+    fake.documents.details.mockResolvedValue(documentDetails({ ...patch, status: 'certificated' }));
+    await expect(sync(pending())).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    expect(fake.documents.download).not.toHaveBeenCalled();
+    expect(lastPatch()).toEqual({ lastError: 'INVALID_STATE', lastSyncedAt: NOW.toISOString() });
+  });
+
   it('leaves a SENDING record alone while its send may still run', async () => {
     const { fake, sync } = setup();
     const record = documentRecord({ status: 'SENDING', updatedAt: IN_LEASE });
@@ -151,7 +168,7 @@ describe('syncAssinafyDocument — refresh', () => {
 
     const result = await sync(pending());
 
-    expect(fake.documents.details).toHaveBeenCalledExactlyOnceWith('doc-1');
+    expect(fake.documents.details).toHaveBeenCalledExactlyOnceWith('doc-1', { expand: ['envelope_id'] });
     expect(update).toHaveBeenCalledExactlyOnceWith(
       ctx.appCore,
       'record-doc-1',

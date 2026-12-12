@@ -12,6 +12,7 @@ import { readEnum } from 'src/utils/read-enum.util';
 import { readString } from 'src/utils/read-string.util';
 
 const SIGNER_KEYS = [
+  'embedded',
   'name',
   'email',
   'phone',
@@ -59,9 +60,15 @@ const readSigner = (raw: unknown, index: number, source: 'PDF' | 'TEMPLATE'): Si
     throw invalidInput('signers.notificationMethod', 'mismatch', index);
   }
 
+  if (signer.embedded !== undefined && typeof signer.embedded !== 'boolean') {
+    throw invalidInput('signers.embedded', 'type', index);
+  }
+  if (signer.embedded && verificationMethod !== 'Email' && verificationMethod !== 'Whatsapp') {
+    throw invalidInput('signers.embedded', 'unsupported', index);
+  }
   const email = readString(signer.email, 'signers.email', {
     test: isValidEmail,
-    required: notificationMethod === 'Email',
+    required: notificationMethod === 'Email' || signer.embedded === true,
     index,
   });
   const phone = readNormalized(signer.phone, 'signers.phone', normalizePhone, notificationMethod === 'Whatsapp', index);
@@ -83,7 +90,7 @@ const readSigner = (raw: unknown, index: number, source: 'PDF' | 'TEMPLATE'): Si
     throw invalidInput('signers.roleId', 'not_allowed', index);
   }
 
-  return { name, email, phone, verificationMethod, notificationMethod, governmentId, roleId };
+  return { name, email, phone, verificationMethod, notificationMethod, governmentId, roleId, ...(signer.embedded ? { embedded: true } : {}) };
 };
 
 // The same email would resolve to one Assinafy signer, and one phone would get every WhatsApp message.

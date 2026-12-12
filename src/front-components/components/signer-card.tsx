@@ -4,6 +4,7 @@ import { msg, useTranslate } from 'twenty-sdk/front-component';
 import { AppButton as Button } from 'src/front-components/components/app-button';
 import { MAX_NAME_LENGTH } from 'src/constants/limits';
 import { VERIFICATION_METHODS } from 'src/constants/signer-methods';
+import { CheckboxInput } from 'src/front-components/components/checkbox-input';
 import { FIELD_STYLES } from 'src/front-components/components/field-styles';
 import { SelectInput } from 'src/front-components/components/select-input';
 import { TextInput } from 'src/front-components/components/text-input';
@@ -95,8 +96,17 @@ export const SignerCard = ({ signer, index, roleName, contacts, removable, disab
           }
         />
       ) : null}
+      {!certificate && !biometric ? (
+        <CheckboxInput
+          label={t('Permitir assinatura dentro do Twenty')}
+          hint={t('Requer o recurso Embed, a origem cadastrada e a chave de API. O e-mail verificado do membro deve coincidir com o do signatário.')}
+          checked={signer.embedded === true}
+          disabled={disabled}
+          onToggle={() => dispatch({ type: 'TOGGLE_EMBED', index })}
+        />
+      ) : null}
       <TextInput
-        label={signer.notificationMethod === 'Email' ? t('E-mail') : t('E-mail (opcional)')}
+        label={signer.notificationMethod === 'Email' || signer.embedded ? t('E-mail') : t('E-mail (opcional)')}
         type="email"
         value={signer.email}
         disabled={disabled}

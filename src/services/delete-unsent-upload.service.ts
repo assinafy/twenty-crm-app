@@ -21,7 +21,7 @@ export const deleteUnsentUpload = async (
 
   try {
     const details = await documents.details(documentId);
-    if (!isDeletableUpload(details, resolved.accountId)) {
+    if (details.id !== documentId || !isDeletableUpload(details, resolved.accountId)) {
       throw new AppFailure('INVALID_STATE', 'Só é possível descartar um PDF carregado que ainda não foi enviado.');
     }
     if (await findUploadReference(appCore, documentId)) {

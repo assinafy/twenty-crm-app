@@ -57,6 +57,45 @@ const setup = () => {
 };
 
 describe('prepareSignatureRequest', () => {
+  it('stops polling an unprocessed group and leaves the uploads for cleanup', async () => {
+    const { ctx, fake } = setup();
+    fake.documents.upload.mockResolvedValueOnce({ id: 'a' }).mockResolvedValueOnce({ id: 'b' });
+    fake.documents.details.mockResolvedValue(documentDetails({ id: 'a', status: 'uploaded' }));
+    const input = pdfInput({ source: { type: 'PDF', attachmentId: ATTACHMENT_ID, additionalAttachmentIds: ['annex'] } });
+    vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(31_000);
+    await expect(prepareSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+    expect(fake.envelopes.estimateCost).not.toHaveBeenCalled();
+    expect(fake.documents.delete).not.toHaveBeenCalled();
+  });
+
+  it('waits for all PDF metadata and quotes one envelope without updating existing signers', async () => {
+    const { fake, ctx } = setup();
+    fake.documents.upload.mockResolvedValueOnce({ id: 'a' }).mockResolvedValueOnce({ id: 'b' });
+    fake.documents.details.mockResolvedValueOnce(documentDetails({ id: 'a', status: 'uploaded' }))
+      .mockResolvedValueOnce(documentDetails({ id: 'a' })).mockResolvedValueOnce(documentDetails({ id: 'b' }));
+    fake.signers.create.mockResolvedValue({ id: 's1', full_name: 'Outra pessoa', email: 'ana@example.invalid' });
+    fake.envelopes.estimateCost.mockResolvedValue(costEstimate());
+    const input = pdfInput({ source: { type: 'PDF', attachmentId: ATTACHMENT_ID, additionalAttachmentIds: ['annex'] } });
+    await expect(prepareSignatureRequest(ctx, input)).resolves.toMatchObject({
+      assinafyDocumentId: 'a', additionalDocumentIds: ['b'], estimate: { documents: 1 },
+    });
+    expect(fake.envelopes.estimateCost).toHaveBeenCalledWith({
+      name: input.name, message: null,
+      signers: [{ id: 's1', verification_method: 'Email', notification_methods: ['Email'] }],
+      documents: ['a', 'b'].map((id) => ({ id, method: 'virtual', signer_ids: ['s1'], expires_at: null })),
+    });
+    expect(fake.signers.update).not.toHaveBeenCalled();
+    expect(rememberPendingUpload).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not track or quote a malformed upload', async () => {
+    const { ctx, fake } = setup();
+    fake.documents.upload.mockResolvedValue({ id: '' });
+    await expect(prepareSignatureRequest(ctx, pdfInput())).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(rememberPendingUpload).not.toHaveBeenCalled();
+    expect(fake.assignments.estimateCost).not.toHaveBeenCalled();
+  });
+
   it('fails with NOT_FOUND when the person cannot read the record', async () => {
     const { ctx } = setup();
     vi.mocked(findCrmRecord).mockResolvedValue(null);

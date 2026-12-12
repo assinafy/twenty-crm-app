@@ -6,6 +6,7 @@ import { type VerificationMethod } from 'src/types/verification-method';
 export type StoredSigner = {
   id: string;
   name: string;
+  embedded?: boolean;
   email: string | null;
   phone: string | null;
   verificationMethod: VerificationMethod | null;
@@ -16,6 +17,7 @@ export type StoredSigner = {
   notified: boolean | null;
   completed: boolean | null;
   deliveryFailed: boolean;
+  deliveryStatus?: 'delivered' | 'opened';
   // The signer who declined the document (Assinafy declined_by).
   declined: boolean;
 };

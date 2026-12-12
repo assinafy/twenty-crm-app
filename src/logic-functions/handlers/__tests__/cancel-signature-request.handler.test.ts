@@ -9,7 +9,6 @@ import { findAssinafyDocument } from 'src/data/find-assinafy-document';
 import { updateAssinafyDocument } from 'src/data/update-assinafy-document';
 import { cancelSignatureRequestHandler } from 'src/logic-functions/handlers/cancel-signature-request.handler';
 import { buildResolved, DOCUMENT_RECORD_ID } from 'src/logic-functions/handlers/__tests__/document-handler-fixtures';
-import { cancelAssinafyDocument } from 'src/services/cancel-assinafy-document.service';
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type AssinafyDocumentRecord } from 'src/types/assinafy-document-record';
 import { type MemberHandlerContext } from 'src/types/member-handler-context';
@@ -22,24 +21,27 @@ vi.mock('src/data/assert-can-update-assinafy-document', () => ({
 }));
 vi.mock('src/data/find-assinafy-document', () => ({ findAssinafyDocument: vi.fn<typeof findAssinafyDocument>() }));
 vi.mock('src/data/update-assinafy-document', () => ({ updateAssinafyDocument: vi.fn<typeof updateAssinafyDocument>() }));
-vi.mock('src/services/cancel-assinafy-document.service', () => ({
-  cancelAssinafyDocument: vi.fn<typeof cancelAssinafyDocument>(),
-}));
 vi.mock('src/services/sync-assinafy-document.service', () => ({ syncAssinafyDocument: vi.fn<typeof syncAssinafyDocument>() }));
 
 const assertCanUpdate = vi.mocked(assertCanUpdateAssinafyDocument);
 const findDocument = vi.mocked(findAssinafyDocument);
 const updateDocument = vi.mocked(updateAssinafyDocument);
 const selectCredential = vi.mocked(selectDocumentCredential);
-const cancelDocument = vi.mocked(cancelAssinafyDocument);
+const cancelDocument = vi.fn<(id: string) => Promise<void>>();
 const sync = vi.mocked(syncAssinafyDocument);
 
-const resolved = buildResolved();
+const resolved = buildResolved({ documents: { cancel: cancelDocument } });
 const input = { documentRecordId: DOCUMENT_RECORD_ID };
 // The logic function has already required a signed-in member.
 const memberContext = () => buildContext() as MemberHandlerContext;
 
 describe('cancelSignatureRequestHandler', () => {
+  it('refuses individual actions on a grouped invitation', async () => {
+    findDocument.mockResolvedValue(buildDocumentRecord({ assinafyEnvelopeId: 'env-1' }));
+    await expect(cancelSignatureRequestHandler(input, memberContext())).rejects.toMatchObject({ code: 'PROVIDER_REJECTED' });
+    expect(selectCredential).not.toHaveBeenCalled();
+  });
+
   let record: AssinafyDocumentRecord;
 
   beforeEach(() => {
@@ -104,7 +106,7 @@ describe('cancelSignatureRequestHandler', () => {
       );
       expect(findDocument).toHaveBeenCalledWith(ctx.userCore, DOCUMENT_RECORD_ID);
       expect(selectCredential).toHaveBeenCalledWith(ctx, 'acc-1');
-      expect(cancelDocument).toHaveBeenCalledWith(resolved.client, 'doc-1');
+      expect(cancelDocument).toHaveBeenCalledExactlyOnceWith('doc-1');
       expect(updateDocument).toHaveBeenCalledWith(ctx.appCore, DOCUMENT_RECORD_ID, patch);
       expect(sync).not.toHaveBeenCalled();
     },

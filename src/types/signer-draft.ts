@@ -4,6 +4,7 @@ import { type VerificationMethod } from 'src/types/verification-method';
 // A signer as typed in the send flow, before validation.
 export type SignerDraft = {
   name: string;
+  embedded?: boolean;
   email: string;
   phone: string;
   governmentId: string;

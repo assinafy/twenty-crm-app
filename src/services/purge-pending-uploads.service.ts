@@ -22,6 +22,7 @@ const purgeEntry = async (
 ): Promise<PurgeOutcome> => {
   try {
     const details = await resolved.client.documents.details(entry.documentId);
+    if (details.id !== entry.documentId) return 'retry';
     // Sent (in or outside the app) or moved: never deleted, and nothing left to purge.
     if (!isDeletableUpload(details, entry.accountId)) return 'gone';
     // Checked last, right before the delete: a SENDING or UNCERTAIN send may still assign the upload, so the

@@ -37,7 +37,7 @@ const CONTRACT_FIELDS = [
 const KNOWN_GRANT_TYPES = ['authorization_code', 'refresh_token'];
 const KNOWN_HINTS = ['access_token', 'refresh_token'];
 // Request headers worth forwarding upstream; credentials and hop-by-hop headers are rebuilt or dropped.
-const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'content-length', 'user-agent'];
+const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'content-length', 'user-agent', 'idempotency-key'];
 // fetch decodes compressed bodies and Node re-frames the response, so these upstream headers no longer apply.
 const DROPPED_RESPONSE_HEADERS = ['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'keep-alive'];
 
@@ -45,6 +45,7 @@ const DROPPED_RESPONSE_HEADERS = ['content-encoding', 'content-length', 'transfe
 // scopes; this follows the scope descriptions in the OAuth guide. Unlisted routes are areas apps cannot use.
 const SCOPE_ROUTES = [
   { methods: /^GET$/, path: /^\/accounts$/, scopes: [] },
+  { methods: /^POST$/, path: /^\/accounts\/[^/]+\/envelopes(\/estimate-cost)?$/, scopes: ['documents:write'] },
   {
     methods: /^POST$/,
     path: /^\/accounts\/[^/]+\/templates\/[^/]+\/documents(\/estimate-cost)?$/,
@@ -659,6 +660,9 @@ export const createSimulator = (options) => {
 
   const route = (req, url, entry) => {
     const path = url.pathname;
+    if (req.method === 'GET' && path === '/assinafy-sign.html') {
+      return { status: 200, headers: { 'content-type': 'text/html' }, body: '<meta name="assinafy-signing" content="1">' };
+    }
     if (req.method === 'GET' && path === '/oauth/authorize') {
       entry.kind = 'authorize';
 

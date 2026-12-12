@@ -1,11 +1,12 @@
 import { msg, type MessageDescriptor } from 'twenty-sdk/front-component';
 
-import { MAX_EDITOR_FIELD_VALUE_LENGTH, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_SIGNERS } from 'src/constants/limits';
+import { MAX_EDITOR_FIELD_VALUE_LENGTH, MAX_ENVELOPE_DOCUMENTS, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_SIGNERS } from 'src/constants/limits';
 import { NOT_CONNECTED_MESSAGE } from 'src/constants/not-connected-message';
 import { type AppErrorCode } from 'src/types/app-error-code';
 import { type LocalizedMessage } from 'src/types/localized-message';
 
 const ERROR_MESSAGES: Record<AppErrorCode, MessageDescriptor> = {
+  EMBED_UNAVAILABLE: msg('Confira o e-mail verificado do membro, o convite, a origem do Twenty e a chave de API da Assinafy. Você também pode assinar pelo convite.'),
   INVALID_INPUT: msg('Há informações ausentes ou inválidas na solicitação.'),
   NOT_CONNECTED: msg(NOT_CONNECTED_MESSAGE),
   RECONNECT_REQUIRED: msg('A Assinafy recusou as credenciais. Reconecte a Assinafy em Configurações → Aplicativos → Assinafy ou atualize a chave de API lá.'),
@@ -15,6 +16,7 @@ const ERROR_MESSAGES: Record<AppErrorCode, MessageDescriptor> = {
     'A chave de API acessa vários workspaces da Assinafy. Peça a um administrador para informar o ID do workspace da Assinafy.',
   ),
   NOT_FOUND: msg('Este registro ou arquivo não está mais disponível.'),
+  EMAIL_LIMIT_REACHED: msg('O plano gratuito atingiu o limite diário de convites por e-mail. Aguarde a renovação do limite ou altere o plano na Assinafy.'),
   RATE_LIMITED: msg('A Assinafy está recebendo muitas solicitações. Aguarde um momento e tente novamente.'),
   PROVIDER_REJECTED: msg('A Assinafy recusou o documento ou os dados dos signatários.'),
   PROVIDER_UNAVAILABLE: msg('A Assinafy está indisponível no momento. Tente novamente em alguns minutos.'),
@@ -58,6 +60,10 @@ const TEMPLATE_CHANGED = msg(
 // Keyed by `field:reason`, then by field, as reported in INVALID_INPUT details by the shared validators and by the
 // AI proposal tool (bare `attachmentId`, `templateId` and `signerPersonIds` fields).
 const INPUT_MESSAGES: Record<string, MessageDescriptor> = {
+  'source.additionalAttachmentIds': msg('Escolha até {max} PDFs diferentes para o envelope.'),
+  'source.additionalAttachmentIds:unsupported': msg('Informe um e-mail para cada signatário e um nome sem o caractere <. O envelope usa assinatura simultânea. Com certificado digital, inclua apenas um titular.'),
+  additionalDocumentIds: msg('Prepare novamente os arquivos do envelope.'),
+  'signers.embedded': msg('Para assinar no Twenty, escolha validação por e-mail ou WhatsApp e informe o e-mail do membro.'),
   'terms.status': msg('Escolha Rascunho ou Vigente para o contrato.'),
   'terms.counterparty_name': msg('Informe uma contraparte com até 255 caracteres.'),
   'terms.value': msg('Informe um valor de contrato positivo ou zero, com até duas casas decimais e sem separador de milhar.'),
@@ -123,6 +129,7 @@ const MAX_BY_FIELD: Record<string, number> = {
   name: MAX_NAME_LENGTH,
   message: MAX_MESSAGE_LENGTH,
   signers: MAX_SIGNERS,
+  'source.additionalAttachmentIds': MAX_ENVELOPE_DOCUMENTS,
   'source.editorFields.value': MAX_EDITOR_FIELD_VALUE_LENGTH,
 };
 

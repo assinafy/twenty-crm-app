@@ -36,6 +36,10 @@ export const fakeAssinafyClient = () => {
     estimateCost: vi.fn<(documentId: string, payload: object) => Promise<ICostEstimate>>(),
     create: vi.fn<(documentId: string, payload: object) => Promise<IAssignment>>(),
   };
+  const envelopes = {
+    create: vi.fn<(payload: object, options: object) => Promise<{ id: string; documents: { id: string }[] }>>(),
+    estimateCost: vi.fn<(payload: object) => Promise<ICostEstimate>>(),
+  };
   const signers = {
     create: vi.fn<(payload: object) => Promise<{ id: string; full_name: string; email: string | null; whatsapp_phone_number?: string | null }>>(),
     update: vi.fn<(id: string, patch: object) => Promise<unknown>>(),
@@ -45,9 +49,10 @@ export const fakeAssinafyClient = () => {
   };
 
   return {
-    client: { documents, assignments, signers, templates } as unknown as AssinafyClient,
+    client: { documents, assignments, signers, templates, envelopes } as unknown as AssinafyClient,
     documents,
     assignments,
+    envelopes,
     signers,
     templates,
   };

@@ -5,7 +5,6 @@ import { DOCUMENT_STATUS } from 'src/constants/document-status';
 import { assertCanUpdateAssinafyDocument } from 'src/data/assert-can-update-assinafy-document';
 import { requireAssinafyDocument } from 'src/data/require-assinafy-document';
 import { updateAssinafyDocument } from 'src/data/update-assinafy-document';
-import { cancelAssinafyDocument } from 'src/services/cancel-assinafy-document.service';
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
 import { type DocumentStatus } from 'src/types/document-status';
 import { type DocumentSummary } from 'src/types/document-summary';
@@ -22,6 +21,9 @@ export const cancelSignatureRequestHandler = async (
   ctx: MemberHandlerContext,
 ): Promise<DocumentSummary> => {
   const record = await requireAssinafyDocument(ctx.userCore, input.documentRecordId);
+  if (record.assinafyEnvelopeId) {
+    throw new AppFailure('PROVIDER_REJECTED', 'Gerencie o convite e o cancelamento do envelope na Assinafy.');
+  }
 
   const { assinafyDocumentId, assinafyAccountId } = record;
   if (!canCancel(record.status) || !assinafyDocumentId || !assinafyAccountId) {
@@ -33,7 +35,7 @@ export const cancelSignatureRequestHandler = async (
   const resolved = await selectDocumentCredential(ctx, assinafyAccountId);
 
   try {
-    await cancelAssinafyDocument(resolved.client, assinafyDocumentId);
+    await resolved.client.documents.cancel(assinafyDocumentId);
   } catch (error) {
     const failure = toAppError(error, 'mutation');
 

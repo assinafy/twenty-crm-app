@@ -31,6 +31,27 @@ const templateBody = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('parseSignatureRequestInput', () => {
+  it('restricts grouped PDFs to distinct attachments and parallel, compatible signers', () => {
+    const source = { ...pdfBody().source, additionalAttachmentIds: [RECORD_ID] };
+    expect(parseSignatureRequestInput(pdfBody({ source, signers: [certificateSigner] }), now).source).toEqual(source);
+    for (const patch of [
+      { signers: [emailSigner, certificateSigner] }, { sequential: true }, { name: '<html>' },
+      { signers: [{ name: 'Ana Test', verificationMethod: 'Whatsapp', phone: '+5511999999999' }] },
+      { source: { ...source, additionalAttachmentIds: [ATTACHMENT_ID] } }, { assinafyDocumentId: 'old' },
+    ]) {
+      expect(() => parseSignatureRequestInput(pdfBody({ source, ...patch }), now)).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    }
+  });
+
+  it('requires an email and supported verification for embedded signing', () => {
+    for (const entry of [
+      { ...emailSigner, embedded: 'false' }, { ...certificateSigner, embedded: true },
+      { name: 'Ana Test', verificationMethod: 'Whatsapp', phone: '+5511999999999', embedded: true },
+    ]) {
+      expect(() => parseSignatureRequestInput(pdfBody({ signers: [entry] }), now)).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    }
+  });
+
   it('parses a minimal PDF request with defaults', () => {
     expect(parseSignatureRequestInput(pdfBody(), now)).toEqual({
       recordId: RECORD_ID,

@@ -3,7 +3,8 @@ import { useTranslate } from 'twenty-sdk/front-component';
 import { Callout } from 'twenty-ui/components';
 
 import { AppButton as Button } from 'src/front-components/components/app-button';
-import { MAX_EDITOR_FIELD_VALUE_LENGTH, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from 'src/constants/limits';
+import { MAX_EDITOR_FIELD_VALUE_LENGTH, MAX_ENVELOPE_DOCUMENTS, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from 'src/constants/limits';
+import { CheckboxInput } from 'src/front-components/components/checkbox-input';
 import { ErrorCallout } from 'src/front-components/components/error-callout';
 import { FIELD_STYLES } from 'src/front-components/components/field-styles';
 import { SelectInput } from 'src/front-components/components/select-input';
@@ -72,6 +73,21 @@ export const DocumentStep = ({ state, dispatch, onContinue }: DocumentStepProps)
           fullWidth
         />
       )}
+      {draft.sourceType === 'PDF' && draft.attachmentId && context.attachments.length > 1 ? (
+        <div role="group" aria-label={t('Envelope')} style={FIELD_STYLES.card}>
+          <p style={FIELD_STYLES.label}>{t('Incluir outros PDFs no mesmo envelope')}</p>
+          <p style={FIELD_STYLES.muted}>{t('Todos assinam os mesmos arquivos e recebem um único convite. Escolha até {max} PDFs no total.', { max: MAX_ENVELOPE_DOCUMENTS })}</p>
+          {context.attachments.filter(({ id }) => id !== draft.attachmentId).map(({ id, name }) => (
+            <CheckboxInput
+              key={id}
+              label={name}
+              checked={draft.additionalAttachmentIds?.includes(id) ?? false}
+              disabled={draft.additionalAttachmentIds?.length === MAX_ENVELOPE_DOCUMENTS - 1 && !draft.additionalAttachmentIds.includes(id)}
+              onToggle={() => dispatch({ type: 'TOGGLE_ATTACHMENT', attachmentId: id })}
+            />
+          ))}
+        </div>
+      ) : null}
       {draft.sourceType === 'TEMPLATE' && template && template.editorFields.length > 0 ? (
         <div role="group" aria-label={t('Campos do modelo')} style={FIELD_STYLES.card}>
           <p style={FIELD_STYLES.label}>{t('Campos do modelo')}</p>

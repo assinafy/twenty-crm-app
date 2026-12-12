@@ -18,6 +18,7 @@ export const buildSendRequest = (
     ...buildSignatureRequestInput(state.draft, state.context.record.id, prepared.assinafyDocumentId),
     requestId: state.requestId ?? mintRequestId(),
     accountId: prepared.accountId,
+    ...(prepared.additionalDocumentIds ? { additionalDocumentIds: prepared.additionalDocumentIds } : {}),
     expectedTotalCredits: prepared.estimate.totalCredits,
     expectedDocuments: prepared.estimate.documents,
   };

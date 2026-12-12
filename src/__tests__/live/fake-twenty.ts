@@ -62,6 +62,7 @@ export const createAssinafyDocument: typeof CreateAssinafyDocument = async (_cor
     contractStatus: null,
     contractDetails: null,
     contractSyncedAt: null,
+    assinafyEnvelopeId: null,
     assinafyDocumentId: null,
     assinafyAccountId: null,
     assinafyAssignmentId: null,

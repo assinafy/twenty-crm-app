@@ -323,7 +323,97 @@ describe('sendSignatureRequest — estimate comparison', () => {
   });
 });
 
+const setupEnvelope = () => {
+  const { ctx, fake } = setup();
+  const ids = ['doc-1', 'doc-2'];
+  fake.documents.details.mockImplementation(async (id) => documentDetails({ id }));
+  const input = pdfSend({
+    source: { type: 'PDF', attachmentId: 'file-0', additionalAttachmentIds: ['file-1'] },
+    additionalDocumentIds: ['doc-2'],
+  });
+  vi.mocked(readPendingUploads).mockResolvedValue(ids.map((documentId, index) =>
+    pendingUpload({ documentId, attachmentId: 'file-' + index })));
+  fake.envelopes.estimateCost.mockResolvedValue(costEstimate());
+  fake.envelopes.create.mockResolvedValue({ id: 'env-1', documents: ids.map((id) => ({ id })) });
+  return { fake, ctx, input };
+};
+
 describe('sendSignatureRequest — PDF billable call', () => {
+  it('records a daily invitation limit as a definite refusal for every PDF without replay', async () => {
+    const { ctx, fake, input } = setupEnvelope();
+    fake.envelopes.create.mockRejectedValue(ApiError.fromResponse(429, { status: 429, code: 'FreePlanEmailLimit' }));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'EMAIL_LIMIT_REACHED' });
+    expect(fake.envelopes.create).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls.map(([, , patch]) => patch)).toEqual([
+      { status: 'FAILED', lastError: 'EMAIL_LIMIT_REACHED' },
+      { status: 'FAILED', lastError: 'EMAIL_LIMIT_REACHED' },
+    ]);
+  });
+
+  it('refuses changed documents and maps envelope estimate failures before profile updates', async () => {
+    const { ctx, fake, input } = setupEnvelope();
+    fake.documents.details.mockResolvedValueOnce(documentDetails({ id: 'other' }));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    fake.documents.details.mockResolvedValueOnce(documentDetails({ status: 'uploaded' }));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    fake.signers.create.mockResolvedValue({ id: 's1', full_name: 'Outra pessoa', email: 'ana@example.invalid' });
+    fake.envelopes.estimateCost.mockRejectedValue(ApiError.fromResponse(403, { status: 403 }));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(fake.signers.update).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(fake.envelopes.create).not.toHaveBeenCalled();
+  });
+
+  it('claims both PDFs before one keyed envelope send with the confirmed ceiling', async () => {
+    const { fake, ctx, input } = setupEnvelope();
+    fake.signers.create.mockResolvedValue({ id: 's1', full_name: 'Outra pessoa', email: 'ana@example.invalid' });
+    await expect(sendSignatureRequest(ctx, input)).resolves.toMatchObject({ status: 'PENDING_SIGNATURE' });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(fake.signers.update).toHaveBeenCalledTimes(1);
+    expect(create.mock.invocationCallOrder[1]).toBeLessThan(fake.signers.update.mock.invocationCallOrder[0]!);
+    expect(create.mock.invocationCallOrder[1]).toBeLessThan(fake.envelopes.create.mock.invocationCallOrder[0]!);
+    expect(fake.envelopes.create).toHaveBeenCalledExactlyOnceWith({
+      ...fake.envelopes.estimateCost.mock.calls[0]![0], max_total_credits: 0,
+    }, { idempotencyKey: input.requestId });
+    expect(ctx.createAssinafyClient).toHaveBeenCalledWith(expect.anything(), { accountId: 'account-1', maxRetries: 0 });
+    expect(update.mock.calls.map(([, , patch]) => patch.assinafyEnvelopeId)).toEqual(['env-1', 'env-1']);
+    expect(fake.assignments.create).not.toHaveBeenCalled();
+  });
+
+  it('never sends on a missing attachment or changed envelope quote', async () => {
+    const { ctx, fake, input } = setupEnvelope();
+    await expect(sendSignatureRequest(ctx, { ...input, additionalDocumentIds: ['doc-lost'] })).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    fake.envelopes.estimateCost.mockResolvedValue(costEstimate({ total_credits: 1 }));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'COST_CHANGED' });
+    expect(fake.envelopes.create).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('keeps every envelope record uncertain when creation cannot be confirmed', async () => {
+    const { ctx, fake, input } = setupEnvelope();
+    fake.envelopes.create.mockResolvedValue({ id: 'envelope', documents: [{ id: 'doc-2' }, { id: 'other' }] });
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'UNCERTAIN' });
+    expect(update.mock.calls.map(([, , patch]) => patch.status)).toEqual(['UNCERTAIN', 'UNCERTAIN']);
+    expect(fake.envelopes.create).toHaveBeenCalledTimes(1);
+    expect(forgetPendingUpload).not.toHaveBeenCalled();
+  });
+
+  it('stops before billing and releases the first claim if a second claim fails', async () => {
+    const { ctx, fake, input } = setupEnvelope();
+    create.mockResolvedValueOnce(documentRecord()).mockRejectedValueOnce(new AppFailure('FORBIDDEN', 'Sem acesso.'));
+    await expect(sendSignatureRequest(ctx, input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(lastPatch()).toMatchObject({ status: 'FAILED' });
+    expect(fake.envelopes.create).not.toHaveBeenCalled();
+  });
+
+  it.each([null, {}, { id: 42 }, { id: 'bad id' }])('keeps an unconfirmed PDF assignment for reconciliation (%j)', async (body) => {
+    const { fake, ctx } = setup();
+    fake.assignments.create.mockResolvedValue(body as never);
+    await expect(sendSignatureRequest(ctx, pdfSend())).rejects.toMatchObject({ code: 'UNCERTAIN' });
+    expect(fake.assignments.create).toHaveBeenCalledTimes(1);
+    expect(lastPatch()).toMatchObject({ status: 'UNCERTAIN' });
+  });
+
   it.each(['PDF', 'TEMPLATE'] as const)('passes the confirmed credit ceiling to the %s send', async (source) => {
     const { fake, ctx } = setup();
     fake.assignments.estimateCost.mockResolvedValue(costEstimate({ total_credits: 1.35 }));

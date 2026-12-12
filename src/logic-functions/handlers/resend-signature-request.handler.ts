@@ -21,6 +21,9 @@ export const resendSignatureRequestHandler = async (
   ctx: MemberHandlerContext,
 ): Promise<{ estimate: CostEstimate } | DocumentSummary> => {
   const record = await requireAssinafyDocument(ctx.userCore, input.documentRecordId);
+  if (record.assinafyEnvelopeId) {
+    throw new AppFailure('PROVIDER_REJECTED', 'Gerencie o convite e o cancelamento do envelope na Assinafy.');
+  }
 
   const { assinafyDocumentId, assinafyAssignmentId, assinafyAccountId } = record;
   const signer = record.signers?.find((candidate) => candidate.id === input.signerId);

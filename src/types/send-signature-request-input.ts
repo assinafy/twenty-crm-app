@@ -1,6 +1,7 @@
 import { type SignatureRequestInput } from 'src/types/signature-request-input';
 
 export type SendSignatureRequestInput = SignatureRequestInput & {
+  additionalDocumentIds?: string[];
   requestId: string;
   accountId: string;
   expectedTotalCredits: number;

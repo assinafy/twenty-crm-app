@@ -31,6 +31,8 @@ const inBrasilia = (iso: string | null): string | null => {
 const SIGNER_STATE_TEXT: Record<SignerState, string> = {
   SIGNED: 'assinou',
   DECLINED: 'recusou',
+  DELIVERED: 'convite entregue',
+  OPENED: 'convite aberto',
   DELIVERY_FAILED: 'falha na entrega',
   NOT_SIGNED: 'não assinou',
   INVITED: 'convidado, ainda não assinou',

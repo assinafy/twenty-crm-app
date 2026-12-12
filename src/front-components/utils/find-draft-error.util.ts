@@ -13,6 +13,7 @@ import { AppFailure } from 'src/utils/app-failure.util';
 import { assertTemplateSigningMethods } from 'src/utils/assert-template-signing-methods.util';
 import { assertTemplateSupported } from 'src/utils/assert-template-supported.util';
 import { invalidInput } from 'src/utils/invalid-input.util';
+import { parseSignatureRequestInput } from 'src/utils/parse-signature-request-input.util';
 import { readString } from 'src/utils/read-string.util';
 import { readUuid } from 'src/utils/read-uuid.util';
 import { validateExpiresAt } from 'src/utils/validate-expires-at.util';
@@ -54,6 +55,10 @@ export const findDraftError = (
     if (step === 'DOCUMENT') {
       checkDocument(input, state.context.templates, now);
     } else {
+      if (input.source.type === 'PDF' && input.source.additionalAttachmentIds) {
+        parseSignatureRequestInput(input, now);
+        return null;
+      }
       const signers = validateSigners(input.signers, { source: input.source.type });
       const templateId = input.source.type === 'TEMPLATE' ? input.source.templateId : null;
       const template = state.context.templates.find(({ id }) => id === templateId);

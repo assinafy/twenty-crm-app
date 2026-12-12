@@ -17,6 +17,7 @@ export const toAssinafyDocumentRecord = (node: AssinafyDocumentNode): AssinafyDo
       ? node.contractDetails as ContractSummary : null,
     contractSyncedAt: node.contractSyncedAt ?? null,
     assinafyDocumentId: node.assinafyDocumentId || null,
+    assinafyEnvelopeId: node.assinafyEnvelopeId || null,
     assinafyAccountId: node.assinafyAccountId || null,
     assinafyAssignmentId: node.assinafyAssignmentId || null,
     requestId: node.requestId || null,

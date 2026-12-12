@@ -10,6 +10,7 @@ export const buildDocumentRecord = (overrides: Partial<AssinafyDocumentRecord> =
   contractDetails: null,
   contractSyncedAt: null,
   assinafyDocumentId: 'doc-1',
+  assinafyEnvelopeId: null,
   assinafyAccountId: 'acc-1',
   assinafyAssignmentId: 'asg-1',
   requestId: '9b8e7c1a-3f0d-4e5b-8a61-2d4f6b8c0e12',

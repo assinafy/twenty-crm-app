@@ -20,6 +20,16 @@ const body = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('parseSendSignatureRequestInput', () => {
+  it('requires one distinct provider document per additional attachment', () => {
+    const source = { ...body().source, additionalAttachmentIds: [REQUEST_ID] };
+    const request = body({ source, additionalDocumentIds: ['doc_2'] });
+    expect(parseSendSignatureRequestInput(request, now)).toMatchObject({ additionalDocumentIds: ['doc_2'] });
+    for (const additionalDocumentIds of [[], ['doc_1'], ['doc_2', 'doc_3']]) {
+      expect(() => parseSendSignatureRequestInput({ ...request, additionalDocumentIds }, now))
+        .toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    }
+  });
+
   it('parses the request and the confirmed estimate', () => {
     expect(parseSendSignatureRequestInput(body(), now)).toEqual(
       expect.objectContaining({

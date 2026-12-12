@@ -12,9 +12,10 @@ export const assertSendableUpload = async (
   accountId: string,
   userWorkspaceId: string | null,
   now: Date,
+  attachmentId?: string,
 ): Promise<void> => {
   const entry = await findOwnPendingUpload(documentId, accountId, userWorkspaceId);
-  if (entry === undefined || Date.parse(entry.createdAt) + PENDING_UPLOAD_SEND_CUTOFF_MS <= now.getTime()) {
+  if (entry === undefined || entry.attachmentId !== attachmentId || Date.parse(entry.createdAt) + PENDING_UPLOAD_SEND_CUTOFF_MS <= now.getTime()) {
     throw new AppFailure('INVALID_STATE', 'O PDF carregado expirou ou mudou. Revise a solicitação novamente.');
   }
 };

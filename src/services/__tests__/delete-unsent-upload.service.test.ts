@@ -34,6 +34,12 @@ const resolved: ResolvedCredential = {
 };
 
 describe('deleteUnsentUpload', () => {
+  it.each([{ id: 'different' }, { assignment: undefined }])('retains the upload for incomplete or mismatched details (%j)', async (patch) => {
+    details.mockResolvedValue({ ...draft({}), ...patch } as IDocumentDetailsResponse);
+    await expect(deleteUnsentUpload(resolved, 'doc-1', appCore)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     details.mockResolvedValue(draft({}));
     remove.mockResolvedValue(undefined);

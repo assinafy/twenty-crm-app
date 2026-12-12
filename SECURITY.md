@@ -66,7 +66,7 @@ app) pela página de contato da Assinafy.
   aplicado durante o download, e precisam ser PDFs.
 - **Operações cobradas:** a estimativa de custo é confirmada pelo membro (ou limitada pelo máximo de créditos do
   fluxo de trabalho) e conferida novamente logo antes do envio. PDFs e modelos levam esse teto de créditos à Assinafy,
-  que recusa o envio sem cobrança se o custo ultrapassá-lo. Modelos também levam uma chave de idempotência; uma operação
+  que recusa o envio sem cobrança se o custo ultrapassá-lo. Modelos e envelopes também levam uma chave de idempotência. Uma operação
   cobrada nunca é repetida automaticamente. Um ID de envio
   único faz com que um envio repetido devolva o documento existente. Um fluxo de trabalho nunca começa a chamada cobrada
   sem tempo para concluí-la, e uma execução que encontra um envio igual e recente do mesmo documento para o mesmo
@@ -79,6 +79,11 @@ app) pela página de contato da Assinafy.
   e a última verificação; CPF/CNPJ da contraparte, responsáveis, metadados, referências externas, nomes de documentos
   relacionados e alterações detalhadas de aditivos ficam fora do resumo. Aditivos são somente leitura no Twenty.
   Renovar e encerrar exigem confirmação; o PDF e as assinaturas permanecem intactos e nenhum convite é enviado.
+- **Assinatura no Twenty.** A sessão exige acesso de leitura ao registro, vínculo ao workspace e e-mail verificado do
+  membro igual ao do signatário na solicitação ativa. O servidor usa a chave do mesmo workspace da Assinafy e confere a
+  origem do Twenty na lista cadastrada. A página recebe o código de sessão de uso único no fragmento do endereço. Ela limpa o fragmento antes de carregar o SDK. Não compartilhe o endereço.
+- **Envelopes.** Cada PDF é vinculado ao anexo, membro e workspace da preparação. O app confirma as permissões em cada
+  registro antes do envio conjunto. Reenvios e cancelamentos do conjunto ficam na Assinafy.
 - **Minimização de dados:** o Twenty guarda o andamento dos signatários sem links de assinatura nem números de CPF/CNPJ.
   O descarte de um upload preparado por um membro mantém o arquivo na Assinafy até completar 24 horas; o envio só
   aceita uploads com menos de 23 horas. Após 24 horas, o membro pode descartá-lo enquanto o app o acompanha, ou a tarefa

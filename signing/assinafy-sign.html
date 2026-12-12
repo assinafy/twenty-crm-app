@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="assinafy-signing" content="1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.3/dist/index.global.js; style-src 'unsafe-inline'; frame-src https://app.assinafy.com.br; base-uri 'none'; form-action 'none'">
+  <title>Assinatura • Assinafy</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; color: #17213a; background: #f5f7fb; margin: 0; }
+    main { max-width: 70rem; margin: auto; padding: 1rem; }
+    h1 { font-size: 1.25rem; }
+    iframe { background: white; border-radius: .5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Assinatura com a Assinafy</h1>
+    <p role="status">Abra uma nova sessão no painel do documento no Twenty.</p>
+    <div id="assinatura"></div>
+  </main>
+  <script>
+    const token = location.hash.slice(1);
+    history.replaceState(null, "", location.pathname);
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.3/dist/index.global.js"
+    integrity="sha384-cer8wqbafMaWSOBPzja3VTs2TiFHdCrJwoVd3V5YLrApeEn2Io//jNDh43ixvdOc" crossorigin="anonymous"></script>
+  <script>
+    if (window === window.top && window.Assinafy && /^[A-Za-z0-9_-]+$/.test(token)) {
+      const statusText = document.querySelector('[role="status"]');
+      const signing = Assinafy.create({ sessionUrl: "https://app.assinafy.com.br/embed/" + token });
+      const finish = (message) => {
+        signing.destroy();
+        statusText.textContent = message + " Volte ao Twenty e atualize o documento.";
+      };
+      statusText.textContent = "Abrindo a solicitação…";
+      signing.on("ready", () => { statusText.textContent = "Confira os documentos antes de assinar."; });
+      signing.on("signed", () => finish("Assinatura concluída."));
+      signing.on("declined", () => finish("Solicitação recusada."));
+      signing.on("error", () => finish("Sessão indisponível. Use o convite ou abra outra sessão."));
+      window.addEventListener("pagehide", () => finish("Sessão encerrada."), { once: true });
+      signing.mount("#assinatura");
+      document.querySelector("iframe").title = "Assinar na Assinafy";
+    }
+  </script>
+</body>
+</html>

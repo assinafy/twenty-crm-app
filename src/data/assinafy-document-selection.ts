@@ -10,6 +10,7 @@ export const ASSINAFY_DOCUMENT_SELECTION = {
   contractDetails: true,
   contractSyncedAt: true,
   assinafyDocumentId: true,
+  assinafyEnvelopeId: true,
   assinafyAccountId: true,
   assinafyAssignmentId: true,
   requestId: true,

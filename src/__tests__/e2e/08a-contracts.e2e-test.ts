@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { SIM_URL } from 'src/__tests__/e2e/e2e-constants';
 import { sendPdf } from 'src/__tests__/e2e/e2e-flows';
 import { type E2eApp, findE2eApp, frontEndToken, runSyncCron, useSimulatorApiKey } from 'src/__tests__/e2e/e2e-twenty';
 import { findAssinafyDocumentTable } from 'src/__tests__/e2e/find-assinafy-document-table';
 import { graphql } from 'src/__tests__/e2e/graphql';
 import { poll } from 'src/__tests__/e2e/poll';
 import { psql } from 'src/__tests__/e2e/psql';
-import { fetchInContainer, simulator } from 'src/__tests__/e2e/simulator-client';
+import { simulator } from 'src/__tests__/e2e/simulator-client';
 import { buildContract } from 'src/__tests__/fixtures/build-contract';
 import { createCrmFixtures } from 'src/__tests__/integration/crm-fixtures';
 import { callRoute, runCleanup, setAppVariable } from 'src/__tests__/integration/twenty-api';
@@ -94,12 +93,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await simulator.clearFaults();
   await simulator.configure({ contractTrackingEnabled: true });
-  if (documentId) {
-    const response = await fetchInContainer(`${SIM_URL}/v1/documents/${documentId}`, {
-      method: 'DELETE', headers: { 'X-Api-Key': inject('simApiKey') },
-    });
-    if (![200, 404].includes(response.status)) throw new Error(`Sandbox cleanup answered ${response.status}`);
-  }
   await runCleanup(cleanup);
 });
 

@@ -11,6 +11,6 @@ export const isDeletableUpload = (
   details: Pick<IDocumentDetailsResponse, 'account_id' | 'status' | 'assignment'>,
   accountId: string,
 ): boolean =>
-  details.account_id === accountId &&
+  details.account_id === accountId && details.assignment === null &&
   (isUnsentDocument(details) ||
-    (!details.assignment && mapAssinafyStatus(details.status, { sent: false }) === DOCUMENT_STATUS.FAILED));
+    mapAssinafyStatus(details.status, { sent: false }) === DOCUMENT_STATUS.FAILED);

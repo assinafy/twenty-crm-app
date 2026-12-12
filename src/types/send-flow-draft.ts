@@ -4,6 +4,7 @@ import { type SignerDraft } from 'src/types/signer-draft';
 export type SendFlowDraft = {
   sourceType: 'PDF' | 'TEMPLATE';
   attachmentId: string | null;
+  additionalAttachmentIds?: string[];
   templateId: string | null;
   // Template editor field id → value.
   editorFields: Record<string, string>;

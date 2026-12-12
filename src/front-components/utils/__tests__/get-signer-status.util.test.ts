@@ -19,6 +19,9 @@ describe('getSignerStatus', () => {
     expect(label(signer({ declined: true }), { status: 'REJECTED_BY_SIGNER' })).toBe('Recusou');
     expect(label(signer({ deliveryFailed: true }))).toBe('Falha na entrega');
     expect(label(signer({ notified: false, step: 2 }))).toBe('Aguardando signatários anteriores');
+    expect(label(signer({ deliveryStatus: 'delivered' }))).toBe('Convite entregue');
+    expect(label(signer({ deliveryStatus: 'opened' }))).toBe('Convite aberto');
+    expect(label(signer({ deliveryStatus: 'opened', completed: true }))).toBe('Assinou');
     expect(label(signer())).toBe('Convidado');
     expect(label(signer({ notified: null }))).toBe('Convidado');
   });

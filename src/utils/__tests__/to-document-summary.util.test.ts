@@ -10,6 +10,7 @@ const record: AssinafyDocumentRecord = {
   contractStatus: null,
   contractDetails: null,
   contractSyncedAt: null,
+  assinafyEnvelopeId: null,
   assinafyDocumentId: 'doc-1',
   assinafyAccountId: 'account-1',
   assinafyAssignmentId: 'assignment-1',

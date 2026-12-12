@@ -1,6 +1,7 @@
 // Bound on ids Assinafy generates (documents, templates, fields, roles, signers, accounts).
 export const MAX_ASSINAFY_ID_LENGTH = 64;
 export const MAX_SIGNERS = 20;
+export const MAX_ENVELOPE_DOCUMENTS = 20;
 export const MAX_NAME_LENGTH = 200;
 export const MAX_MESSAGE_LENGTH = 1000;
 export const MAX_EDITOR_FIELDS = 50;

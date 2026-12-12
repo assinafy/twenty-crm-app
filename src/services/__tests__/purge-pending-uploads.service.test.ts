@@ -35,7 +35,7 @@ type Fake = ReturnType<typeof fakeAssinafyClient>;
 
 const setup = () => {
   const fake = fakeAssinafyClient();
-  fake.documents.details.mockResolvedValue(documentDetails());
+  fake.documents.details.mockImplementation(async (id) => documentDetails({ id }));
   fake.documents.delete.mockResolvedValue(undefined);
   referenced.mockResolvedValue(null);
   return { fake, credentials: [resolvedCredential(fake.client)] };
@@ -43,6 +43,15 @@ const setup = () => {
 
 describe('purgePendingUploads', () => {
   beforeEach(() => store.clear());
+
+  it('keeps the pending entry if Assinafy returned another document', async () => {
+    const { fake, credentials } = setup();
+    store.set(KV_PENDING_UPLOADS, [entry('doc-old')]);
+    fake.documents.details.mockResolvedValue(documentDetails({ id: 'different' }));
+    await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(0);
+    expect(fake.documents.delete).not.toHaveBeenCalled();
+    expect(store.get(KV_PENDING_UPLOADS)).toEqual([entry('doc-old')]);
+  });
 
   it('deletes uploads older than the TTL and forgets them', async () => {
     const { fake, credentials } = setup();

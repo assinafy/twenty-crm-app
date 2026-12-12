@@ -57,6 +57,13 @@ export const ReviewStep = ({ state, dispatch, onSend, onPrepareAgain }: ReviewSt
               : t('Modelo: {name}', { name: sourceName })}
           </p>
         ) : null}
+        {input.source.type === 'PDF' && input.source.additionalAttachmentIds ? (
+          <ol style={FIELD_STYLES.stack} aria-label={t('Outros arquivos do envelope')}>
+            {input.source.additionalAttachmentIds.map((id) => (
+              <li key={id}>{context.attachments.find((file) => file.id === id)?.name}</li>
+            ))}
+          </ol>
+        ) : null}
         {deadline ? <p style={FIELD_STYLES.muted}>{t('Prazo para assinar: {date}', { date: deadline })}</p> : null}
       </div>
       <div style={FIELD_STYLES.card}>
@@ -65,6 +72,7 @@ export const ReviewStep = ({ state, dispatch, onSend, onPrepareAgain }: ReviewSt
           {input.signers.map((signer, index) => (
             <li key={signer.roleId ?? index}>
               <p style={FIELD_STYLES.text}>{signer.name}</p>
+              {signer.embedded ? <p style={FIELD_STYLES.muted}>{t('Assinatura habilitada no Twenty')}</p> : null}
               <p style={FIELD_STYLES.muted}>{[signer.email, signer.phone].filter(Boolean).join(' · ')}</p>
               <p style={FIELD_STYLES.muted}>
                 {t('Validação: {verification} · Convite: {invitation}', {

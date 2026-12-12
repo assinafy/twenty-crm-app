@@ -43,6 +43,9 @@ const fromApiError = (error: ApiError, operation: AssinafyOperation): AppFailure
   if (status === 404) {
     return new AppFailure('NOT_FOUND', 'A Assinafy não encontrou este item.');
   }
+  if (status === 429 && error.code === 'FreePlanEmailLimit') {
+    return new AppFailure('EMAIL_LIMIT_REACHED', 'O plano gratuito atingiu o limite diário de convites por e-mail.');
+  }
   if (status === 429) {
     return new AppFailure('RATE_LIMITED', 'A Assinafy está recebendo muitas solicitações. Aguarde um momento e tente novamente.');
   }

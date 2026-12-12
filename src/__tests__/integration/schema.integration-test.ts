@@ -76,6 +76,7 @@ describe('installed schema', () => {
       name: { type: 'TEXT' },
       status: appOnly('SELECT'),
       assinafyDocumentId: appOnly('TEXT'),
+      assinafyEnvelopeId: appOnly('TEXT'),
       contractStatus: appOnly('SELECT'),
       contractDetails: appOnly('RAW_JSON'),
       contractSyncedAt: appOnly('DATE_TIME'),
@@ -185,6 +186,7 @@ describe.each([
     ['contractStatus', { contractStatus: 'ACTIVE' as const }],
     ['contractDetails', { contractDetails: { kind: 'contract', status: 'active' } }],
     ['contractSyncedAt', { contractSyncedAt: '2026-10-28T12:00:00.000Z' }],
+    ['assinafyEnvelopeId', { assinafyEnvelopeId: 'other-envelope' }],
   ] as const)('cannot forge %s on creation or update', async (field, data) => {
     await expect(core.mutation({
       createAssinafyDocument: { __args: { data: { name: 'Forged contract', ...data } }, id: true },
