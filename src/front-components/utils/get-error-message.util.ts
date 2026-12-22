@@ -16,6 +16,8 @@ const ERROR_MESSAGES: Record<AppErrorCode, MessageDescriptor> = {
     'A chave de API acessa vários workspaces da Assinafy. Peça a um administrador para informar o ID do workspace da Assinafy.',
   ),
   NOT_FOUND: msg('Este registro ou arquivo não está mais disponível.'),
+  PLAN_RESTRICTED: msg('O plano da Assinafy não inclui este recurso. Altere a solicitação ou confira o plano na Assinafy.'),
+  SIGNER_LIMIT_REACHED: msg('A solicitação excede o limite do plano gratuito. Reduza o número de signatários ou altere o plano na Assinafy.'),
   EMAIL_LIMIT_REACHED: msg('O plano gratuito atingiu o limite diário de convites por e-mail. Aguarde a renovação do limite ou altere o plano na Assinafy.'),
   RATE_LIMITED: msg('A Assinafy está recebendo muitas solicitações. Aguarde um momento e tente novamente.'),
   PROVIDER_REJECTED: msg('A Assinafy recusou o documento ou os dados dos signatários.'),

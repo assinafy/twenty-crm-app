@@ -11,7 +11,6 @@ import { type AssinafyCredential } from 'src/types/assinafy-credential';
 import { type NotificationMethod } from 'src/types/notification-method';
 import { type VerificationMethod } from 'src/types/verification-method';
 import { buildAssignmentSigners } from 'src/utils/build-assignment-signers.util';
-import { buildEstimateSigners } from 'src/utils/build-estimate-signers.util';
 import { buildTemplateSigners } from 'src/utils/build-template-signers.util';
 import { validateSigners } from 'src/utils/validate-signers.util';
 
@@ -50,18 +49,18 @@ describe.each(CREDENTIALS)('signing contract with $kind', (credential) => {
       verificationMethod, notificationMethod, roleId: 'role-1',
     }], { source: 'TEMPLATE' });
     const upserted = await upsertSigners(client, signers);
-    const [descriptor] = buildEstimateSigners(signers, false);
-    const { role_id: _role, ...channel } = descriptor!;
+    const resolved = resolvedCredential(client);
+    const pdfSigners = signers.map((signer) => ({ ...signer, roleId: null }));
 
-    await client.assignments.estimateCost('document-1', { method: 'virtual', signers: [channel] });
+    await estimateSignatureRequest(resolved, pdfInput({ signers: pdfSigners }), 'document-1');
     await client.assignments.create('document-1', { method: 'virtual', signers: buildAssignmentSigners(upserted, false), max_total_credits: 1.35 });
-    await client.documents.estimateCostFromTemplate('template-1', [{ ...channel, role_id: 'role-1' }]);
+    await estimateSignatureRequest(resolved, templateInput({ signers }), null);
     await client.documents.createFromTemplate('template-1', buildTemplateSigners(upserted, false), { name: 'Contrato', max_total_credits: 1.35, idempotencyKey: 'request-1' });
 
     const channelPayload = { verification_method: verificationMethod, notification_methods: [notificationMethod] };
     const ordered = verificationMethod === 'DigitalCertificate' ? { step: 1 } : {};
     expect(requests.filter(({ url }) => url.endsWith('/estimate-cost')).map(({ body }) => body.signers)).toEqual([
-      [{ ...channelPayload, ...ordered }],
+      [{ ...channelPayload, ...ordered, ...embedded }],
       [{ role_id: 'role-1', ...channelPayload, ...ordered }],
     ]);
     expect(requests.find(({ url }) => url === '/documents/document-1/assignments')?.body).toEqual({
@@ -77,7 +76,7 @@ describe.each(CREDENTIALS)('signing contract with $kind', (credential) => {
     expect(update?.body ?? null).toEqual(signers[0]?.governmentId ? { government_id: '52998224725' } : null);
 
     const ids = ['document-1', 'document-2'];
-    const { payload } = await quoteEnvelope(resolvedCredential(client), pdfInput({ signers }), ids);
+    const { payload } = await quoteEnvelope(resolved, pdfInput({ signers: pdfSigners }), ids);
     await client.envelopes.create({ ...payload, max_total_credits: 1.35 }, { idempotencyKey: 'request-2' });
     const envelope = {
       signers: [{ id: 'signer-1', ...channelPayload, ...embedded }],

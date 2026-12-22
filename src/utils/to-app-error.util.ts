@@ -37,6 +37,12 @@ const fromApiError = (error: ApiError, operation: AssinafyOperation): AppFailure
       { scope: error.challenge?.scope ?? null },
     );
   }
+  if (status === 403 && error.code === 'FreePlanSignerLimit') {
+    return new AppFailure('SIGNER_LIMIT_REACHED', 'A solicitação excede o limite de signatários do plano gratuito.');
+  }
+  if (status === 403 && error.code === 'PlanRestricted') {
+    return new AppFailure('PLAN_RESTRICTED', 'O plano da Assinafy não inclui o recurso solicitado.');
+  }
   if (status === 403) {
     return new AppFailure('FORBIDDEN', 'A Assinafy negou o acesso a este workspace ou documento.');
   }

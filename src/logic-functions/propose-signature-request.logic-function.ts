@@ -15,12 +15,12 @@ export default defineLogicFunction({
   name: 'propose-signature-request',
   description:
     'Prepara o rascunho de uma solicitação de assinatura eletrônica da Assinafy para um registro de Pessoa, Empresa ' +
-    'ou Oportunidade. Esta ferramenta só prepara o rascunho: ela mostra ao usuário um cartão onde ele revisa o ' +
-    'documento e os signatários, vê o custo informado pela Assinafy e faz o envio por conta própria. Chamá-la não ' +
+    'ou Oportunidade. Esta ferramenta só prepara o rascunho. O usuário revisa os signatários e confirma o custo no cartão da proposta ou ' +
+    'na opção Enviar para assinatura do registro. Aprovar a preparação do rascunho não autoriza o envio. A ferramenta não ' +
     'carrega, não cobra e não envia nada, então nunca diga ao usuário que o documento foi enviado. Chame ' +
     'app_get_signature_context_tool antes e use apenas os ids de anexos, os ids de modelos e os ids de Pessoa que ' +
     'ela retornar. Os signatários precisam ser pessoas do CRM, indicadas pelos ids de Pessoa; os dados de contato vêm ' +
-    'do CRM, então nunca invente nomes, e-mails ou telefones. Não informe preços: os custos vêm da Assinafy, no cartão.',
+    'do CRM, então nunca invente nomes, e-mails ou telefones. Não informe preços: os custos vêm da Assinafy.',
   timeoutSeconds: 60,
   toolTriggerSettings: {
     frontComponentUniversalIdentifier: SIGNATURE_REQUEST_TOOL_CALL_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,

@@ -93,7 +93,7 @@ describe('webhooks', () => {
     expect(after?.lastError || null).toBeNull();
     expect((await simulator.logSince(mark)).some(({ method, path }) => method === 'GET' && path === `/v1/documents/${documentId}`)).toBe(true);
 
-    for (const event of ['signature_request_delivered', 'signature_request_opened']) {
+    for (const event of ['signature_requested', 'signature_request_delivery_failed', 'signature_request_delivered', 'signature_request_opened']) {
       const start = await simulator.mark();
       expect(await simulator.deliverWebhook(event, documentId)).toEqual([
         { endpointId: endpoint.id, status: 200, body: JSON.stringify({ outcome: 'synced' }) },

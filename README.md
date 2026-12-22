@@ -9,7 +9,7 @@ Envie PDFs individuais, envelopes com vários PDFs e modelos da Assinafy para as
 3. **Definir os signatários:** use os contatos do CRM ou preencha os dados. Para cada pessoa, escolha E-mail, WhatsApp, Certificado digital ICP-Brasil A1/A3 ou Biometria facial e documento de identidade. Selecione o canal permitido e, quando necessário, informe CPF/CNPJ. O app nunca recebe o certificado, a senha ou as evidências biométricas.
 4. **Preparar:** Preparar e revisar carrega os PDFs na Assinafy ou confere o modelo e consulta o custo. Nenhum convite é criado nessa etapa. Um PDF preparado e não enviado fica reservado para limpeza depois de 24 horas.
 5. **Confirmar e enviar:** confira o workspace, o documento, os signatários, os envios recentes e a estimativa. Depois da confirmação explícita, o app consulta o custo novamente, reserva um registro Enviando por PDF no Twenty e faz uma única chamada de envio com o limite de créditos confirmado. Um resultado incerto fica registrado para conferência e nunca é repetido automaticamente.
-6. **Assinar e acompanhar:** cada signatário recebe o convite pelo canal escolhido. O painel mostra o andamento, inclusive falhas de entrega, entregas e aberturas informadas pela Assinafy. Em envios individuais, permite reenviar após conferir o custo ou cancelar sem apagar o histórico. O app consulta os documentos a cada 15 minutos. Webhooks opcionais antecipam as atualizações.
+6. **Assinar e acompanhar:** cada signatário recebe o convite pelo canal escolhido. O painel mostra a entrega, a abertura ou a falha no envio do convite. A abertura é um sinal do canal de entrega e não comprova leitura nem assinatura. Em envios individuais, permite reenviar após conferir o custo ou cancelar sem apagar o histórico. O app consulta os documentos a cada 15 minutos. Webhooks opcionais antecipam as atualizações.
 7. **Concluir e guardar:** depois da certificação, o app copia o PDF assinado e, quando houver certificado digital, o PDF PAdES ICP-Brasil para o Twenty. O status só passa a Assinado quando todos os arquivos esperados estão guardados.
 8. **Gerenciar o contrato:** no painel do documento, Gestão do contrato cadastra e consulta condições, renova a vigência e encerra o acompanhamento. Os termos ficam na Assinafy e um resumo sanitizado fica no Twenty. Essas ações não alteram o PDF, as assinaturas nem os convites; aditivos são somente leitura no Twenty.
 
@@ -19,7 +19,7 @@ Envie PDFs individuais, envelopes com vários PDFs e modelos da Assinafy para as
 - Comando Enviar para assinatura, aba Assinaturas nos registros e painel Status da assinatura no Documento Assinafy.
 - Três ferramentas de IA que consultam o contexto, propõem um rascunho e consultam o status. O usuário sempre revisa, vê o custo e confirma o envio.
 - Ação de fluxo de trabalho Enviar para assinatura (Assinafy), com limite de créditos, e tarefa de atualização a cada 15 minutos.
-- OAuth 2.0 com PKCE, chave de API opcional, webhooks assinados opcionais, verificação de saúde, revogação no desligamento e limpeza na desinstalação.
+- OAuth 2.0 com PKCE, chave de API opcional, webhooks assinados opcionais, verificação de saúde, limpeza na desinstalação e desconexão pelo Twenty.
 
 ## Requisitos
 
@@ -37,7 +37,7 @@ Envie PDFs individuais, envelopes com vários PDFs e modelos da Assinafy para as
 4. No registro do app no servidor Twenty, configure `ASSINAFY_CLIENT_ID` e `ASSINAFY_CLIENT_SECRET`.
 5. No workspace Twenty, abra Configurações → Aplicativos → Assinafy → Geral, escolha Assinafy pessoal ou Assinafy compartilhada, selecione Adicionar conexão e aprove o acesso na Assinafy.
 
-O Twenty faz o consentimento, valida o callback, troca e renova os tokens e guarda as credenciais. O app usa apenas o token do workspace aprovado. Cada renovação estende a conexão por 30 dias; uma conexão sem uso por 30 dias precisa ser refeita. Desconectar ou desinstalar revoga o token de acesso disponível, mas o Twenty não expõe o token de renovação ao app: para encerrar toda a autorização, remova o app em Aplicativos conectados na Assinafy.
+O Twenty faz o consentimento, valida o callback, troca e renova os tokens e guarda as credenciais. O app usa apenas o token do workspace aprovado. Cada renovação estende a conexão por 30 dias; uma conexão sem uso por 30 dias precisa ser refeita. Desconectar ou desinstalar encerra o uso da conexão no Twenty. O app só consegue solicitar a revogação do token de acesso quando o servidor fornece as credenciais do cliente. Para impedir também a renovação, remova a autorização em **Aplicativos conectados** na Assinafy.
 
 ### Chave de API e webhooks
 
@@ -65,7 +65,7 @@ Chamadas interativas tentam a conexão pessoal, depois as conexões compartilhad
 
 Os PDFs usam assinatura virtual, sem campos posicionados. Um modelo pode ter papéis de Signatário e Editor, até 20 signatários e 50 campos de editor. Certificado digital exige um modelo virtual, sem campos atribuídos aos signatários; o app recusa a combinação antes da estimativa. Outros papéis tornam o modelo indisponível no Twenty.
 
-Preparar um PDF não envia convites. Em envios individuais, o membro pode reutilizar o PDF que preparou por até 23 horas. Depois de 24 horas, a limpeza automática pode excluir apenas um upload que a Assinafy ainda informa como não enviado e que nenhum envio válido referencia.
+Preparar um PDF não envia convites. Em envios individuais, o membro pode reutilizar o PDF que preparou por até 23 horas. Depois de 24 horas, o app confere se há algum envio vinculado ao PDF. A Assinafy verifica se o documento continua sem solicitação de assinatura no momento da exclusão. Se alguém já o enviou, a limpeza preserva o documento e os convites.
 
 ### Enviar um envelope
 
@@ -86,13 +86,13 @@ Preparar um PDF não envia convites. Em envios individuais, o membro pode reutil
 
 O painel mostra o status geral, o andamento de cada signatário, o prazo, a recusa sanitizada e os arquivos assinados. Os estados incluem preparação, aguardando assinaturas, biometria em análise, certificação, assinado, recusado, cancelado, falhou e resultado incerto. Atualizar consulta a Assinafy; Reenviar convite estima e confirma o custo; Cancelar encerra a solicitação na Assinafy sem apagar o documento, os arquivos nem o histórico; Remover do Twenty preserva o documento na Assinafy.
 
-Os documentos em aberto dos últimos 120 dias são consultados em segundo plano. Contratos acompanhados continuam sendo consultados sem esse limite. Webhooks autenticados apenas aceleram o processo: o app valida o token e a assinatura e então relê o documento na Assinafy, sem confiar nem guardar o corpo recebido.
+Os documentos em aberto dos últimos 120 dias são consultados em segundo plano. Contratos acompanhados continuam sendo consultados sem esse limite. Webhooks autenticados aceleram a atualização a cada convite ou lembrete enviado pela Assinafy. Nesse caso, o app valida o token e a assinatura e então relê o documento na Assinafy, sem confiar nem guardar o corpo recebido.
 
 Gestão do contrato permite salvar contraparte, valor, moeda, início, fim, renovação automática, período de renovação e antecedência do aviso. Alterações usam a versão lida para impedir sobrescrita concorrente. Renovar também confere o termo atual. Um resultado incerto exige Atualizar contrato antes de outra alteração.
 
 ## Chat de IA e fluxos de trabalho
 
-O chat pode consultar anexos, modelos e contatos e montar um rascunho. Ele não carrega, cobra nem envia: o cartão abre o mesmo fluxo de revisão e confirmação do membro.
+O chat pode consultar anexos, modelos e contatos. Se o Twenty pedir sua autorização, escolha **Preparar rascunho** ou **Recusar**. Aprovar o rascunho não envia convites nem gera cobrança. Para enviar, revise os dados e confirme o custo no cartão da proposta ou em **Enviar para assinatura** no registro.
 
 A ação de workflow aceita um PDF ou modelo, pessoas do CRM, nome, mensagem, prazo, E-mail ou WhatsApp e Máximo de créditos. Zero permite apenas documentos cobertos pelo plano. Modelos com campos de editor não são aceitos no workflow. Cada execução é um novo envio; deixe a repetição automática da etapa desativada.
 
@@ -123,6 +123,8 @@ A ação de workflow aceita um PDF ou modelo, pessoas do CRM, nome, mensagem, pr
 | `ACCOUNT_REQUIRED` | Configure `ASSINAFY_ACCOUNT_ID` ou mantenha as conexões compartilhadas no mesmo workspace Assinafy. |
 | `INSUFFICIENT_RESOURCES` ou `COST_LIMIT_EXCEEDED` | Regularize o plano, adicione documentos/créditos ou aumente o limite do workflow. |
 | `COST_CHANGED` | Confira a nova estimativa e confirme novamente. |
+| `PLAN_RESTRICTED` | Confira se o plano inclui o recurso, o método de validação e o canal escolhidos. |
+| `SIGNER_LIMIT_REACHED` | Reduza o número de signatários ou altere o plano na Assinafy. |
 | `EMAIL_LIMIT_REACHED` | Aguarde a renovação da cota diária de convites por e-mail do plano gratuito ou altere o plano. A estimativa de créditos não reserva essa cota. |
 | `EMBED_UNAVAILABLE` | Confira o e-mail verificado, a etapa, o plano, a origem cadastrada e a chave do workspace. |
 | `UNCERTAIN` | Confira o documento na Assinafy antes de tentar qualquer novo envio ou reenvio. |

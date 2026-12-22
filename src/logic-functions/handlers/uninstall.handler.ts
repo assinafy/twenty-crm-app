@@ -11,12 +11,9 @@ import { type CreateAssinafyClient } from 'src/types/create-assinafy-client';
 import { errorName } from 'src/utils/error-name.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
-// Uninstalling drops connections by database cascade without running the disconnect hook, so every access token
-// (personal and flagged ones included: this is the only unfiltered listing) is revoked here with the token the listing already
-// resolved, so each connection is read (and refreshed) once. Twenty runs the real hook without a person; a run a
-// member starts (any role with the Workflows permission can execute any function) is ignored. The app's webhook
-// endpoints are removed first, while the tokens still work, so they free their slots in Assinafy. Best effort; never
-// throws.
+// Uninstall drops connections without running disconnect. Remove the app's endpoints first, then request
+// revocation with the tokens already resolved by the unfiltered listing, including personal and flagged connections.
+// Twenty runs the hook without a member. Ignore manual runs by members with the Workflows permission.
 export const uninstallHandler = async (
   _payload?: unknown,
   context?: Pick<LogicFunctionExecutionContext, 'userWorkspaceId'>,

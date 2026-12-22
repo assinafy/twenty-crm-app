@@ -30,9 +30,10 @@ app) pela página de contato da Assinafy.
 
 - **Credenciais:** os tokens OAuth são obtidos pelo Twenty com PKCE e guardados pelo Twenty; o app os lê a cada chamada
   e nunca os armazena. O segredo do cliente OAuth (`ASSINAFY_CLIENT_SECRET`) e a chave de API da Assinafy
-  (`ASSINAFY_API_KEY`) são variáveis secretas, injetadas apenas nas funções lógicas e nunca enviadas ao navegador. Remover
-  uma conexão solicita a revogação do token de acesso disponível, mesmo que ela esteja marcada para reconexão;
-  desinstalar o app faz isso para todas as conexões. O Twenty não expõe os tokens de renovação ao app, e revogar
+  (`ASSINAFY_API_KEY`) são variáveis secretas que nunca chegam ao navegador. Alguns servidores Twenty reservam
+  o segredo do cliente para a troca e a renovação de tokens. Quando o servidor também fornece esse segredo às
+  funções do app, a desconexão solicita a revogação do token de acesso disponível, mesmo em caso de reconexão
+  pendente. A desinstalação tenta fazer isso para todas as conexões. O Twenty não expõe os tokens de renovação ao app, e revogar
   um token de acesso não impede a renovação. Para encerrar completamente a autorização, revogue o app em
   Aplicativos conectados na Assinafy. As funções de ciclo de vida ignoram execuções iniciadas por um membro
   (por exemplo, pela API ou por um fluxo de trabalho iniciado manualmente). Um fluxo de trabalho disparado por evento,
@@ -92,7 +93,8 @@ app) pela página de contato da Assinafy.
   que nenhuma delas acessa, os que não puderam ser excluídos em 7 dias e os que o app deixou de acompanhar (ele acompanha
   até 200 por vez) ficam na Assinafy. Um upload só é excluído quando a Assinafy o informa como não enviado (ou como um
   upload com falha no processamento, nunca atribuído) e nenhum Documento Assinafy, exceto um que terminou em Falhou,
-  aponta para ele; só o membro que preparou um upload pode reaproveitá-lo, enviá-lo ou descartá-lo. As mensagens da
+  aponta para ele. A Assinafy confere a ausência de solicitação no momento da exclusão. Se outro usuário já solicitou
+  assinaturas, o app preserva o documento e os convites. Só o membro que preparou um upload pode reaproveitá-lo, enviá-lo ou descartá-lo. As mensagens da
   Assinafy e o motivo de uma recusa são exibidos e guardados com links, endereços de e-mail e números longos
   substituídos por [link], [e-mail] e [número], com até 300 caracteres; o texto completo do motivo continua na
   Assinafy.

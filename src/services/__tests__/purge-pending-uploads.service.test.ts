@@ -44,10 +44,10 @@ const setup = () => {
 describe('purgePendingUploads', () => {
   beforeEach(() => store.clear());
 
-  it('keeps the pending entry if Assinafy returned another document', async () => {
+  it.each([{ id: 'different' }, { assignment: undefined }])('keeps the pending entry for incomplete or mismatched details (%j)', async (patch) => {
     const { fake, credentials } = setup();
     store.set(KV_PENDING_UPLOADS, [entry('doc-old')]);
-    fake.documents.details.mockResolvedValue(documentDetails({ id: 'different' }));
+    fake.documents.details.mockResolvedValue(documentDetails({ id: 'doc-old', ...patch }));
     await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(0);
     expect(fake.documents.delete).not.toHaveBeenCalled();
     expect(store.get(KV_PENDING_UPLOADS)).toEqual([entry('doc-old')]);
@@ -60,7 +60,7 @@ describe('purgePendingUploads', () => {
     await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(1);
 
     expect(fake.documents.details).toHaveBeenCalledExactlyOnceWith('doc-old');
-    expect(fake.documents.delete).toHaveBeenCalledExactlyOnceWith('doc-old');
+    expect(fake.documents.delete).toHaveBeenCalledExactlyOnceWith('doc-old', { unassigned_only: true });
     expect(referenced).toHaveBeenCalledExactlyOnceWith(appCore, 'doc-old');
     expect(store.get(KV_PENDING_UPLOADS)).toEqual([entry('doc-recent', RECENT)]);
   });
@@ -136,15 +136,17 @@ describe('purgePendingUploads', () => {
     expect(store.get(KV_PENDING_UPLOADS)).toEqual([entry('doc-new', RECENT)]);
   });
 
-  it('forgets an upload Assinafy answers 404 to deleting', async () => {
-    const { fake, credentials } = setup();
-    fake.documents.delete.mockRejectedValue(new ApiError('Not found', 404));
-    store.set(KV_PENDING_UPLOADS, [entry('doc-1')]);
+  it.each([new ApiError('Not found', 404), ApiError.fromResponse(409, { code: 'DocumentAssigned' })])(
+    'stops tracking a removed or concurrently assigned upload (%s)', async (error) => {
+      const { fake, credentials } = setup();
+      fake.documents.delete.mockRejectedValue(error);
+      store.set(KV_PENDING_UPLOADS, [entry('doc-1')]);
 
-    await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(0);
+      await expect(purgePendingUploads(credentials, NOW, appCore)).resolves.toBe(0);
 
-    expect(store.get(KV_PENDING_UPLOADS)).toEqual([]);
-  });
+      expect(store.get(KV_PENDING_UPLOADS)).toEqual([]);
+    },
+  );
 
   it('keeps an upload Assinafy answers 400 to deleting while it is younger than the max age', async () => {
     const { fake, credentials } = setup();

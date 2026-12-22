@@ -51,7 +51,7 @@ describe('deleteUnsentUpload', () => {
 
     expect(details).toHaveBeenCalledWith('doc-1');
     expect(referenced).toHaveBeenCalledExactlyOnceWith(appCore, 'doc-1');
-    expect(remove).toHaveBeenCalledExactlyOnceWith('doc-1');
+    expect(remove).toHaveBeenCalledExactlyOnceWith('doc-1', { unassigned_only: true });
     expect(forgetPendingUpload).toHaveBeenCalledWith('doc-1');
   });
 
@@ -128,6 +128,7 @@ describe('deleteUnsentUpload', () => {
   });
 
   it.each([
+    [ApiError.fromResponse(409, { code: 'DocumentAssigned' }), 'INVALID_STATE'],
     [new ApiError('Forbidden', 403), 'FORBIDDEN'],
     [new ApiError('Server error', 500), 'PROVIDER_UNAVAILABLE'],
     [new ApiError('Unauthorized', 401), 'RECONNECT_REQUIRED'],
@@ -151,7 +152,7 @@ describe('deleteUnsentUpload', () => {
 
     await deleteUnsentUpload(resolved, 'doc-1', appCore);
 
-    expect(remove).toHaveBeenCalledExactlyOnceWith('doc-1');
+    expect(remove).toHaveBeenCalledExactlyOnceWith('doc-1', { unassigned_only: true });
     expect(forgetPendingUpload).toHaveBeenCalledWith('doc-1');
   });
 });

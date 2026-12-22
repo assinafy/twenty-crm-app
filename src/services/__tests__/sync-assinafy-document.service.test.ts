@@ -57,7 +57,7 @@ describe('syncAssinafyDocument — records without an Assinafy answer', () => {
     expect(lastPatch()).toMatchObject({ status: 'PENDING_SIGNATURE', assinafyEnvelopeId: 'env-1' });
   });
 
-  it.each([{ id: 'other' }, { account_id: 'other' }])('refuses mismatched details before downloading (%j)', async (patch) => {
+  it.each([{ id: 'other' }, { account_id: 'other' }, { assignment: undefined }])('refuses incomplete or mismatched details before downloading (%j)', async (patch) => {
     const { fake, sync } = setup();
     fake.documents.details.mockResolvedValue(documentDetails({ ...patch, status: 'certificated' }));
     await expect(sync(pending())).rejects.toMatchObject({ code: 'INVALID_STATE' });

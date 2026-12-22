@@ -5,7 +5,7 @@
   <meta name="assinafy-signing" content="1">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.3/dist/index.global.js; style-src 'unsafe-inline'; frame-src https://app.assinafy.com.br; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.5/dist/index.global.js; style-src 'unsafe-inline'; frame-src https://app.assinafy.com.br; base-uri 'none'; form-action 'none'">
   <title>Assinatura • Assinafy</title>
   <style>
     body { font: 1rem/1.5 system-ui, sans-serif; color: #17213a; background: #f5f7fb; margin: 0; }
@@ -24,8 +24,8 @@
     const token = location.hash.slice(1);
     history.replaceState(null, "", location.pathname);
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.3/dist/index.global.js"
-    integrity="sha384-cer8wqbafMaWSOBPzja3VTs2TiFHdCrJwoVd3V5YLrApeEn2Io//jNDh43ixvdOc" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@assinafy/embed-sdk@1.1.5/dist/index.global.js"
+    integrity="sha384-2HFZdRfNVUBd2bB+RsM8Z3DkhMYJ5WInwOYIKxIQgy92I8jFjWl7cyIxnLDRC4vX" crossorigin="anonymous"></script>
   <script>
     if (window === window.top && window.Assinafy && /^[A-Za-z0-9_-]+$/.test(token)) {
       const statusText = document.querySelector('[role="status"]');

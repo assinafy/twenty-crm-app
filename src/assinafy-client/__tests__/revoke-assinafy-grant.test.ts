@@ -58,6 +58,10 @@ describe('revokeAssinafyGrant', () => {
       await revokeAssinafyGrant('uninstall', readAccessToken);
 
       expect(readAccessToken).not.toHaveBeenCalled();
+      const warning = ['[assinafy] uninstall: revoke skipped', {
+        code: 'CLIENT_SECRET_UNAVAILABLE', name: 'ConfigurationError',
+      }];
+      expect(vi.mocked(console.warn).mock.calls).toEqual(variable === 'ASSINAFY_CLIENT_SECRET' ? [warning] : []);
       expect(revokeToken).not.toHaveBeenCalled();
     },
   );

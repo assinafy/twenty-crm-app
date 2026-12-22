@@ -32,7 +32,7 @@ const session = { url: 'https://app.assinafy.com.br/embed/fixture', expires_at: 
 beforeEach(() => {
   vi.stubEnv('TWENTY_API_URL', 'https://crm.example.invalid/');
   vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(async () =>
-    new Response(readFileSync('signing/assinafy-sign.html', 'utf8'), { headers: { 'content-type': 'text/html' } })));
+    new Response(readFileSync('signing/assinafy-sign.html', 'utf8'), { headers: { 'content-type': 'text/html; charset=utf-8' } })));
   vi.mocked(buildHandlerContext).mockReturnValue(buildContext());
   vi.mocked(requireAssinafyDocument).mockResolvedValue(buildDocumentRecord({ signers: [signer] }));
   vi.mocked(listInteractiveCredentials).mockResolvedValue([apiKeyCredential]);
@@ -66,6 +66,14 @@ describe('embedded signing', () => {
 
   it('refuses to create a session when the server returns the CRM instead of the signing page', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response('<html></html>', { headers: { 'content-type': 'text/html' } }));
+    await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('requires an HTML response even when the version marker is present', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(readFileSync('signing/assinafy-sign.html', 'utf8'), {
+      headers: { 'content-type': 'text/html-example' },
+    }));
     await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
     expect(createSession).not.toHaveBeenCalled();
   });

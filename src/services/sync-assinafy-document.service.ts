@@ -89,7 +89,7 @@ const syncFromAssinafy = async (
   let details: IDocumentDetailsResponse;
   try {
     details = await resolved.client.documents.details(documentId, { expand: ['envelope_id'] });
-    if (details.id !== documentId || details.account_id !== resolved.accountId) {
+    if (details.id !== documentId || details.account_id !== resolved.accountId || details.assignment === undefined) {
       throw new AppFailure('INVALID_STATE', 'O documento retornado não corresponde ao registro.');
     }
   } catch (error) {

@@ -15,6 +15,10 @@ describe('isUnsentDocument', () => {
     },
   );
 
+  it('requires an explicit null assignment before reusing a draft', () => {
+    expect(isUnsentDocument({ status: 'uploaded', assignment: undefined as never })).toBe(false);
+  });
+
   it('is false for a draft with an assignment', () => {
     expect(isUnsentDocument({ status: 'uploaded', assignment: assignment() })).toBe(false);
   });

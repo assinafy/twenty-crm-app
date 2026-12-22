@@ -27,8 +27,11 @@ export const deleteUnsentUpload = async (
     if (await findUploadReference(appCore, documentId)) {
       throw new AppFailure('INVALID_STATE', 'Este PDF está sendo usado em um envio e não pode ser descartado.');
     }
-    await documents.delete(documentId);
+    await documents.delete(documentId, { unassigned_only: true });
   } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 409 && error.code === 'DocumentAssigned') {
+      throw new AppFailure('INVALID_STATE', 'Este PDF já foi enviado e não pode ser descartado.');
+    }
     // 400: Assinafy is still processing the upload; keeping it remembered lets the pending-upload purge retry.
     if (error instanceof ApiError && error.statusCode === 400) return;
     // 404: already gone.

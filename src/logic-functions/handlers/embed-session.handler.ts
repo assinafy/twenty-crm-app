@@ -39,7 +39,8 @@ export const embedSessionHandler = async (
     // A missing static page may otherwise fall through to the CRM router with the session fragment.
     const page = origin + '/assinafy-sign.html';
     const response = await fetch(page, { redirect: 'error', signal: AbortSignal.timeout(5000) });
-    if (!response.ok || !response.headers.get('content-type')?.startsWith('text/html') ||
+    const mediaType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+    if (!response.ok || mediaType !== 'text/html' ||
       !(await response.text()).includes('<meta name="assinafy-signing" content="1">')) throw unavailable();
     const details = await client.documents.details(id);
     const assignment = details.assignment;

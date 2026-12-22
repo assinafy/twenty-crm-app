@@ -6,7 +6,7 @@ import { uninstallHandler } from 'src/logic-functions/handlers/uninstall.handler
 export default defineUninstallLogicFunction({
   universalIdentifier: UNINSTALL_UNIVERSAL_IDENTIFIER,
   name: 'uninstall',
-  description: 'Remove os webhooks do app e revoga os tokens de acesso disponíveis antes de o aplicativo ser removido.',
+  description: 'Remove os webhooks do app e solicita a revogação dos tokens de acesso se o Twenty fornecer as credenciais do cliente OAuth.',
   timeoutSeconds: 120,
   handler: uninstallHandler,
 });

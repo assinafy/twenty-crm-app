@@ -13,8 +13,7 @@ import {
   ON_DISCONNECT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 
-// No revokeEndpoint: Twenty's revoke request omits the client credentials Assinafy requires,
-// so the on-disconnect logic function revokes the token instead.
+// Twenty's generic revoke request omits client authentication. Use the hook when the host exposes both credentials.
 export default defineConnectionProvider({
   universalIdentifier: CONNECTION_PROVIDER_UNIVERSAL_IDENTIFIER,
   name: ASSINAFY_CONNECTION_PROVIDER_NAME,

@@ -75,8 +75,8 @@ describe('sync cron and pending-upload purge', () => {
     expect(counts).toMatchObject({ purged: 1, failed: 0 });
     expect(counts.synced).toBeGreaterThanOrEqual(2);
     const log = await simulator.logSince(mark);
-    expect(log.filter(({ method }) => method === 'DELETE').map(({ path, status }) => `${path} ${status}`)).toEqual([
-      `/v1/documents/${abandoned} 200`,
+    expect(log.filter(({ method }) => method === 'DELETE')).toMatchObject([
+      { path: `/v1/documents/${abandoned}`, status: 200, unassignedOnly: true },
     ]);
     const pending = (await readPendingUploads(app.id)).map(({ documentId }) => documentId);
     expect(pending).not.toContain(abandoned);

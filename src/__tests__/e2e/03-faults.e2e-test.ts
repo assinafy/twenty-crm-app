@@ -38,24 +38,29 @@ afterAll(async () => {
 });
 
 describe('Assinafy failures', () => {
-  it('a server credit-ceiling refusal leaves a failed attempt without retrying the billable request', async () => {
-    const request = pdfRequest(crm, 'Limite de créditos E2E');
+  it.each([
+    [409, 'CreditCeilingExceeded', 'COST_CHANGED'],
+    [403, 'FreePlanSignerLimit', 'SIGNER_LIMIT_REACHED'],
+    [403, 'PlanRestricted', 'PLAN_RESTRICTED'],
+    [429, 'FreePlanEmailLimit', 'EMAIL_LIMIT_REACHED'],
+  ] as const)('HTTP %i %s records %s without replaying the invitation', async (status, code, expected) => {
+    const request = pdfRequest(crm, 'Limite E2E');
     const prepared = await prepare(token, request);
     const path = `/v1/documents/${prepared.assinafyDocumentId}/assignments`;
     await simulator.addFaults([{ method: 'POST', pathRegex: `^${path}$`, times: 1, phase: 'before',
-      action: { status: 409, body: { status: 409, code: 'CreditCeilingExceeded', message: 'Cost changed', data: null } } }]);
+      action: { status, body: { status, code, message: 'Request refused', data: null } } }]);
     const mark = await simulator.mark();
     const body = sendBody(request, prepared);
-    expect(await callRoute('/s/assinafy/send', token, body)).toMatchObject({ ok: false, error: { code: 'COST_CHANGED' } });
+    expect(await callRoute('/s/assinafy/send', token, body)).toMatchObject({ ok: false, error: { code: expected } });
     const records = await findDocumentRecords({ requestId: { eq: body.requestId } });
-    expect(records).toEqual([expect.objectContaining({ status: 'FAILED', lastError: 'COST_CHANGED' })]);
+    expect(records).toEqual([expect.objectContaining({ status: 'FAILED', lastError: expected })]);
     // Twenty GraphQL represents an unset TEXT field as an empty string.
     expect(records[0]?.assinafyAssignmentId || null).toBeNull();
     expect((await simulator.logSince(mark)).filter((entry) => entry.path === path)).toEqual([
-      expect.objectContaining({ status: 409, fault: 'before:409' }),
+      expect.objectContaining({ status, fault: `before:${status}` }),
     ]);
     const retried = await callRoute('/s/assinafy/send', token, body);
-    expect(retried).toMatchObject({ ok: true, status: 'FAILED', lastError: 'COST_CHANGED' });
+    expect(retried).toMatchObject({ ok: true, status: 'FAILED', lastError: expected });
     expect((await simulator.logSince(mark)).filter((entry) => entry.path === path)).toHaveLength(1);
   });
 

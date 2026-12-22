@@ -686,6 +686,7 @@ export const createSimulator = (options) => {
   const handle = async (req, res) => {
     const url = new URL(req.url, 'http://simulator.invalid');
     const entry = { at: new Date(now()).toISOString(), method: req.method, path: url.pathname, status: 0, kind: 'api' };
+    if (req.method === 'DELETE' && url.searchParams.get('unassigned_only') === 'true') entry.unassignedOnly = true;
 
     try {
       if (url.pathname.startsWith('/__sim/')) {

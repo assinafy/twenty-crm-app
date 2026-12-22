@@ -22,7 +22,7 @@ const purgeEntry = async (
 ): Promise<PurgeOutcome> => {
   try {
     const details = await resolved.client.documents.details(entry.documentId);
-    if (details.id !== entry.documentId) return 'retry';
+    if (details.id !== entry.documentId || details.assignment === undefined) return 'retry';
     // Sent (in or outside the app) or moved: never deleted, and nothing left to purge.
     if (!isDeletableUpload(details, entry.accountId)) return 'gone';
     // Checked last, right before the delete: a SENDING or UNCERTAIN send may still assign the upload, so the
@@ -30,12 +30,11 @@ const purgeEntry = async (
     // sends refuse uploads older than PENDING_UPLOAD_SEND_CUTOFF_MS, an hour younger than this entry, so any send
     // that could still assign this upload claimed its record long before.
     if (await findUploadReference(appCore, entry.documentId)) return 'retry';
-    await resolved.client.documents.delete(entry.documentId);
+    await resolved.client.documents.delete(entry.documentId, { unassigned_only: true });
     return 'deleted';
   } catch (error) {
     if (error instanceof ApiError) {
-      // 404: already gone.
-      if (error.statusCode === 404) return 'gone';
+      if (error.statusCode === 404 || (error.statusCode === 409 && error.code === 'DocumentAssigned')) return 'gone';
       // 400: Assinafy cannot delete the upload yet (still processing); a later run retries until the max age.
       if (error.statusCode === 400) return 'retry';
     }

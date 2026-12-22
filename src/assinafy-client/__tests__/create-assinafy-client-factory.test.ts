@@ -41,13 +41,13 @@ describe('createAssinafyClientFactory', () => {
     await client.documents.details('doc-1');
     await client.documents.statuses();
     await client.documents.activities('doc-1');
-    await client.documents.delete('doc-1');
+    await client.documents.delete('doc-1', { unassigned_only: true });
 
     expect(sent.map(({ method, url, params }) => ({ method, url, params }))).toEqual([
       { method: 'get', url: '/documents/doc-1', params: undefined },
       { method: 'get', url: '/documents/statuses', params: undefined },
       { method: 'get', url: '/documents/doc-1/activities', params: {} },
-      { method: 'delete', url: '/documents/doc-1', params: undefined },
+      { method: 'delete', url: '/documents/doc-1', params: { unassigned_only: true } },
     ]);
   });
 

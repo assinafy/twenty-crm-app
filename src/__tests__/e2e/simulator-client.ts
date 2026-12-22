@@ -15,6 +15,7 @@ export type SimLogEntry = {
   grantType?: 'authorization_code' | 'refresh_token' | 'other';
   tokenTypeHint?: 'access_token' | 'refresh_token' | 'other';
   fault?: string;
+  unassignedOnly?: boolean;
 };
 
 export type SimGrant = {

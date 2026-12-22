@@ -13,7 +13,14 @@ import { errorName } from 'src/utils/error-name.util';
 export const revokeAssinafyGrant = async (operation: string, readAccessToken: () => Promise<string | null>): Promise<void> => {
   const clientId = process.env[ASSINAFY_CLIENT_ID_VARIABLE]?.trim();
   const clientSecret = process.env[ASSINAFY_CLIENT_SECRET_VARIABLE]?.trim();
-  if (!clientId || !clientSecret) return;
+  if (!clientId) return;
+  if (!clientSecret) {
+    console.warn(`[assinafy] ${operation}: revoke skipped`, {
+      code: 'CLIENT_SECRET_UNAVAILABLE',
+      name: 'ConfigurationError',
+    });
+    return;
+  }
 
   try {
     const token = await readAccessToken();

@@ -1,9 +1,11 @@
 import { defineFrontComponent } from 'twenty-sdk/define';
-import { useToolCall, useTranslate } from 'twenty-sdk/front-component';
+import { useToolCall, useToolCallApproval, useTranslate } from 'twenty-sdk/front-component';
 import { Callout } from 'twenty-ui/components';
+import { ApprovalCard } from 'twenty-ui/components/feedback';
 import { Loader } from 'twenty-ui/primitives/feedback';
 
 import { SIGNATURE_REQUEST_TOOL_CALL_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+import { AppButton } from 'src/front-components/components/app-button';
 import { ErrorCallout } from 'src/front-components/components/error-callout';
 import { FIELD_STYLES } from 'src/front-components/components/field-styles';
 import { SendFlow } from 'src/front-components/components/send-flow';
@@ -13,9 +15,31 @@ import { parseToolCallProposal } from 'src/front-components/utils/parse-tool-cal
 const SignatureRequestToolCall = () => {
   const { t } = useTranslate();
   const toolCall = useToolCall();
+  const { approve, reject, canAnswer, pendingDecision } = useToolCallApproval();
 
   if (toolCall === null) {
     return null;
+  }
+
+  if (toolCall.status === 'approval-requested' || toolCall.status === 'approval-responded') {
+    return (
+      <ApprovalCard
+        title={t('Preparar rascunho de assinatura?')}
+        hint={t('O assistente consultará os dados do registro. Nenhum convite será enviado e não haverá cobrança.')}
+        actions={
+          <>
+            <AppButton variant="outline" disabled={!canAnswer} loading={pendingDecision === 'reject'} onClick={() => reject()}>
+              {t('Recusar')}
+            </AppButton>
+            <AppButton disabled={!canAnswer} loading={pendingDecision === 'approve'} onClick={() => approve()}>
+              {t('Preparar rascunho')}
+            </AppButton>
+          </>
+        }
+      >
+        {typeof toolCall.input?.name === 'string' && <p style={FIELD_STYLES.text}>{toolCall.input.name}</p>}
+      </ApprovalCard>
+    );
   }
 
   if (toolCall.status === 'output-error' || toolCall.status === 'output-denied') {

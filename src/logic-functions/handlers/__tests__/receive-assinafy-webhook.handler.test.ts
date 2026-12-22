@@ -78,10 +78,17 @@ describe('receiveAssinafyWebhookHandler', () => {
     vi.mocked(syncAssinafyContract).mockResolvedValue(null);
   });
 
-  it('re-reads the document of a signed delivery from Assinafy with the workspace credential, as the app', async () => {
+  it.each([
+    'signer_signed_document',
+    'signature_requested',
+    'signature_request_delivery_failed',
+    'signature_request_delivered',
+    'signature_request_opened',
+  ])('subscribes to %s and re-reads its document with the workspace credential', async (event) => {
     const ctx = buildContext({ userWorkspaceId: null });
 
-    await expect(receiveAssinafyWebhookHandler(delivery(eventBody()), ctx)).resolves.toBe('synced');
+    expect(WEBHOOK_EVENTS).toContain(event);
+    await expect(receiveAssinafyWebhookHandler(delivery(eventBody({ event })), ctx)).resolves.toBe('synced');
 
     expect(findAssinafyDocuments).toHaveBeenCalledExactlyOnceWith(ctx.appCore, {
       filter: { assinafyDocumentId: { eq: 'doc-1' } },

@@ -183,7 +183,7 @@ describe('workflow action', () => {
       const [upload] = log.filter(({ method, path }) => method === 'POST' && /^\/v1\/accounts\/[^/]+\/documents$/.test(path));
       expect(upload).toMatchObject({ status: 200 });
       const deletes = log.filter(({ method }) => method === 'DELETE');
-      expect(deletes).toHaveLength(1);
+      expect(deletes).toMatchObject([{ unassignedOnly: true }]);
       const uploadId = /^\/v1\/documents\/([^/]+)$/.exec(deletes[0]?.path ?? '')?.[1] ?? '';
       const pending = (await readPendingUploads(app.id)).map(({ documentId }) => documentId);
       // Deleted right away, or (400: Assinafy is still processing it) kept on the pending-upload list for the purge.

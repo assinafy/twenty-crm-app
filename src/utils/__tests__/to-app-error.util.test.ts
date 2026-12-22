@@ -44,6 +44,15 @@ describe('toAppError', () => {
     expect(failure).toMatchObject({ code: 'INSUFFICIENT_SCOPE', details: { scope: null } });
   });
 
+  it.each([
+    ['FreePlanSignerLimit', 'SIGNER_LIMIT_REACHED'],
+    ['PlanRestricted', 'PLAN_RESTRICTED'],
+  ])('reports %s without suggesting a credential change', (code, expected) => {
+    const refusal = ApiError.fromResponse(403, { code, message: 'ana@example.invalid' });
+    expect(toAppError(refusal, 'read').code).toBe(expected);
+    expect(toAppError(refusal, 'billable').code).toBe(expected);
+  });
+
   it('maps other 403s to FORBIDDEN', () => {
     expect(toAppError(apiError(403), 'read').code).toBe('FORBIDDEN');
     expect(toAppError(apiError(403, 'x', { scheme: 'Bearer', error: 'invalid_token' }), 'read').code).toBe('FORBIDDEN');

@@ -5,6 +5,17 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-22
+
+### Corrigido
+
+- A limpeza de PDFs pede à Assinafy que recuse a exclusão se o documento já tiver sido enviado para assinatura.
+- A estimativa de um PDF inclui a opção de assinatura incorporada de cada signatário.
+- O painel atualiza o histórico de entrega após convites e lembretes quando os webhooks estão ativos.
+- O painel distingue o limite de signatários das restrições de recursos do plano.
+- O cartão do assistente permite aprovar ou recusar a preparação do rascunho. O envio continua exigindo a confirmação do custo.
+- A página de assinatura incorporada precisa responder com o tipo de conteúdo HTML.
+
 ## [1.7.0] - 2026-12-12
 
 ### Adicionado
@@ -231,6 +242,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.7.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.1
 [1.7.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.0
 [1.6.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.1
 [1.6.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.0
