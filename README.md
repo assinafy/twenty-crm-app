@@ -23,7 +23,7 @@ Envie PDFs individuais, envelopes com vários PDFs e modelos da Assinafy para as
 
 ## Requisitos
 
-- Twenty 2.58 ou posterior.
+- Twenty 2.72.0 ou posterior. Atualize o servidor antes de instalar esta versão do app.
 - Conta Assinafy com plano ativo e acesso aos recursos usados. WhatsApp, certificado digital, biometria, OAuth e contratos dependem do plano.
 - Aplicação OAuth confidencial registrada para o servidor Twenty ou uma chave de API da Assinafy.
 

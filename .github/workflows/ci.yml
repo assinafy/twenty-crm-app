@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TWENTY_VERSION: ${{ github.event_name == 'schedule' && 'latest' || 'v2.58.0' }}
+      TWENTY_VERSION: ${{ github.event_name == 'schedule' && 'latest' || 'v2.72.0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +72,7 @@ jobs:
 
       - name: Spawn Twenty test instance
         id: twenty
-        uses: twentyhq/twenty/.github/actions/spawn-twenty-app-dev-test@bd8ab939f0e238b5faeefcbeb897ecd6862b1a59 # twenty/v2.58.0
+        uses: twentyhq/twenty/.github/actions/spawn-twenty-app-dev-test@3651ee27a77d07c0018dfca1c2c682dc6ab8d217 # twenty/v2.72.0
         with:
           twenty-version: ${{ env.TWENTY_VERSION }}
 

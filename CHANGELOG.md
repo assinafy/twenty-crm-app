@@ -5,6 +5,12 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-22
+
+### Alterado
+
+- O app agora exige o Twenty 2.72.0 ou posterior. Para servidores anteriores, mantenha a versão 1.7.1 do app até atualizar o Twenty.
+
 ## [1.7.1] - 2026-12-22
 
 ### Corrigido
@@ -242,6 +248,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.8.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.0
 [1.7.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.1
 [1.7.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.0
 [1.6.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.6.1

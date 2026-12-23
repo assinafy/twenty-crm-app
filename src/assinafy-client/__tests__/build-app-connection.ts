@@ -5,6 +5,7 @@ import { LEAK_SENTINELS } from 'src/__tests__/setup/unit-test-setup';
 export const buildAppConnection = (overrides: Partial<Extract<AppConnection, { providerType: 'oauth' }>> = {}): Extract<AppConnection, { providerType: 'oauth' }> => ({
   id: 'connection-1',
   externalAccountId: null,
+  logoUrl: null,
   providerType: 'oauth',
   scope: overrides.visibility === 'workspace' ? 'WORKSPACE' : 'USER',
   providerName: 'assinafy',

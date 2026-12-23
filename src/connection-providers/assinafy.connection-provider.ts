@@ -30,7 +30,5 @@ export default defineConnectionProvider({
     tokenRequestContentType: 'form-urlencoded',
     usePkce: true,
   },
-  onDisconnectLogicFunction: {
-    universalIdentifier: ON_DISCONNECT_UNIVERSAL_IDENTIFIER,
-  },
+  onDisconnectLogicFunctionUniversalIdentifier: ON_DISCONNECT_UNIVERSAL_IDENTIFIER,
 });
