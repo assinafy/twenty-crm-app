@@ -449,7 +449,8 @@ describe('sendSignatureRequest — PDF billable call', () => {
       signers: [{ id: 'signer-1', verification_method: 'Email', notification_methods: ['Email'] }],
       message: 'Please sign',
       expires_at: minutesFromNow(65),
-    });
+    }, { idempotencyKey: REQUEST_ID });
+    expect(ctx.createAssinafyClient).toHaveBeenCalledWith(expect.anything(), { accountId: 'account-1', maxRetries: 0 });
     expect(update).toHaveBeenCalledExactlyOnceWith(ctx.appCore, 'record-doc-1', {
       status: 'PENDING_SIGNATURE',
       sentAt: NOW.toISOString(),
@@ -486,7 +487,7 @@ describe('sendSignatureRequest — PDF billable call', () => {
         { id: 'signer-1', verification_method: 'Email', notification_methods: ['Email'], step: 1 },
         { id: 'signer-2', verification_method: 'Email', notification_methods: ['Email'], step: 2 },
       ],
-    });
+    }, { idempotencyKey: REQUEST_ID });
   });
 
   it.each([

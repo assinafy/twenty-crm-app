@@ -16,6 +16,7 @@ export type SimLogEntry = {
   tokenTypeHint?: 'access_token' | 'refresh_token' | 'other';
   fault?: string;
   unassignedOnly?: boolean;
+  idempotencyKey?: string;
 };
 
 export type SimGrant = {
@@ -48,6 +49,11 @@ export type SimFaultRule = {
   phase?: 'before' | 'after';
   action: { status: number; body?: object; scopeChallenge?: string; retryAfter?: number } | { delayMs: number } | { reset: true };
 };
+
+// A canned Assinafy answer, so a scenario runs without the sandbox.
+export const scriptedReply = (method: string, pathRegex: string, data: unknown, times?: number): SimFaultRule => ({
+  method, pathRegex, times, action: { status: 200, body: { status: 200, message: '', data } },
+});
 
 // Fetches from inside the container (the simulator port is not published). The request travels on stdin; the reply
 // is `{ status, location, body }`, with redirects not followed.

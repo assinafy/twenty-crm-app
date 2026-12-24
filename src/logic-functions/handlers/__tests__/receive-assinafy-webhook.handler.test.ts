@@ -8,6 +8,7 @@ import { buildDocumentRecord } from 'src/__tests__/fixtures/build-document-recor
 import { listBackgroundCredentials } from 'src/assinafy-client/list-background-credentials';
 import { resolveBackgroundAccounts } from 'src/assinafy-client/resolve-background-accounts';
 import { CONTRACT_WEBHOOK_EVENTS, WEBHOOK_EVENTS } from 'src/constants/assinafy';
+import { LEGACY_PROCESSING_FAILURE_FILTER } from 'src/constants/document-status';
 import { findAssinafyDocuments } from 'src/data/find-assinafy-documents';
 import { apiKeyCredential, buildResolved } from 'src/logic-functions/handlers/__tests__/document-handler-fixtures';
 import { receiveAssinafyWebhookHandler } from 'src/logic-functions/handlers/receive-assinafy-webhook.handler';
@@ -80,6 +81,7 @@ describe('receiveAssinafyWebhookHandler', () => {
 
   it.each([
     'signer_signed_document',
+    'signer_replaced',
     'signature_requested',
     'signature_request_delivery_failed',
     'signature_request_delivered',
@@ -91,7 +93,10 @@ describe('receiveAssinafyWebhookHandler', () => {
     await expect(receiveAssinafyWebhookHandler(delivery(eventBody({ event })), ctx)).resolves.toBe('synced');
 
     expect(findAssinafyDocuments).toHaveBeenCalledExactlyOnceWith(ctx.appCore, {
-      filter: { assinafyDocumentId: { eq: 'doc-1' } },
+      filter: {
+        assinafyDocumentId: { eq: 'doc-1' },
+        or: [{ status: { neq: 'FAILED' } }, { status: { is: 'NULL' } }, LEGACY_PROCESSING_FAILURE_FILTER],
+      },
       first: 1,
     });
     expect(resolveBackgroundAccounts).toHaveBeenCalledWith('receive-assinafy-webhook', [apiKeyCredential], ctx.createAssinafyClient);
@@ -147,7 +152,10 @@ describe('receiveAssinafyWebhookHandler', () => {
     await expect(receiveAssinafyWebhookHandler(delivery(body), ctx)).resolves.toBe('synced');
 
     expect(findAssinafyDocuments).toHaveBeenCalledExactlyOnceWith(ctx.appCore, {
-      filter: { assinafyDocumentId: { eq: 'doc-1' } },
+      filter: {
+        assinafyDocumentId: { eq: 'doc-1' },
+        or: [{ status: { neq: 'FAILED' } }, { status: { is: 'NULL' } }, LEGACY_PROCESSING_FAILURE_FILTER],
+      },
       first: 1,
     });
     expect(syncAssinafyContract).toHaveBeenCalledExactlyOnceWith(ctx, record, credential);

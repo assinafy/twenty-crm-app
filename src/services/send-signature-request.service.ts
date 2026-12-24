@@ -99,12 +99,13 @@ const deliver = async (
     ...(input.expiresAt === null ? {} : { expires_at: input.expiresAt }),
   };
 
+  // An idempotency key enables SDK retries; keep the billable request single-attempt.
+  const client = ctx.createAssinafyClient(resolved.credential, { accountId: resolved.accountId, maxRetries: 0 });
+
   // Payloads are built before the billable call, so a local error is never mistaken for an unconfirmed send.
   if (source.type === 'TEMPLATE') {
     const templateSigners = buildTemplateSigners(signers, input.sequential);
     const editorFields = source.editorFields.map(({ fieldId, value }) => ({ field_id: fieldId, value }));
-    // An idempotency key enables SDK retries; keep this billable request single-attempt.
-    const client = ctx.createAssinafyClient(resolved.credential, { accountId: resolved.accountId, maxRetries: 0 });
     // The response is read inside the billable call: an unexpected body must not read as a definitive rejection.
     return billable(async () => {
       const created = await client.documents.createFromTemplate(source.templateId, templateSigners, {
@@ -125,7 +126,7 @@ const deliver = async (
   if (documentId === null) throw invalidInput('assinafyDocumentId', 'required');
   const payload = { method: 'virtual' as const, signers: buildAssignmentSigners(signers, input.sequential), ...options };
   return billable(async () => {
-    const assignment = await resolved.client.assignments.create(documentId, payload);
+    const assignment = await client.assignments.create(documentId, payload, { idempotencyKey: input.requestId });
     if (!isAssinafyId(assignment?.id)) throw new TypeError('Missing assignment ID');
     return { documentId, assignment };
   });

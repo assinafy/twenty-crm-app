@@ -137,7 +137,7 @@ The webhook route requires the stored URL token and, for signed registrations, `
 
 The application calls `https://api.assinafy.com.br/v1` over HTTPS. OAuth consent uses `https://auth.assinafy.com.br/oauth/authorize`. Only the live suite uses `https://sandbox.assinafy.com.br/v1`; the end-to-end harness rewrites a temporary app copy to its simulator.
 
-`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 4.6.0 and configures billable assignment, envelope creation, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF, envelope and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. Template and envelope sends set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
+`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 4.7.0 and configures billable assignment, envelope creation, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF, envelope and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. All three set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
 
 Successful JSON HTTP responses use `{ "status": 200, "message": "", "data": ... }`. Single-resource SDK methods return `data` directly; paginated list methods return `{ data, meta }` and `embed.listOrigins()` returns an array. `meta` comes from `X-Pagination-Current-Page`, `X-Pagination-Total-Count`, `X-Pagination-Page-Count` and `X-Pagination-Per-Page`. Downloads return bytes. OAuth responses have their own payloads.
 
@@ -157,7 +157,7 @@ The WhatsApp phone is omitted for email invitations. A certificate or biometric 
 {"government_id":"11144477735"}
 ```
 
-The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 4.6.0 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 4.6.0 preserves them in the HTTP payload.
+The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 4.7.0 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 4.6.0 preserves them in the HTTP payload.
 
 Biometric PDF send (the same signer options apply to template roles):
 
@@ -191,7 +191,7 @@ Template send:
 {"max_total_credits":1.35,"signers":[{"role_id":"role-example","id":"signer-example","verification_method":"Email","notification_methods":["Email"]}],"name":"Contrato","message":"Revise e assine o documento.","expires_at":"2027-01-01T23:59:59Z","editor_fields":[{"field_id":"field-example","value":"Valor preenchido"}]}
 ```
 
-Send examples use a hypothetical confirmed ceiling of 1.35 credits; use the actual estimate. Template creation also sends `Idempotency-Key: <requestId>` as an HTTP header. Optional null values are omitted from provider payloads. Template role and field IDs come from the template; Assinafy IDs are strings and are not Twenty UUIDs.
+Send examples use a hypothetical confirmed ceiling of 1.35 credits; use the actual estimate. PDF and template sends also carry `Idempotency-Key: <requestId>` as an HTTP header. Optional null values are omitted from provider payloads. Template role and field IDs come from the template; Assinafy IDs are strings and are not Twenty UUIDs.
 
 Cost response example:
 
@@ -476,7 +476,7 @@ Responses:
                 },
                 "message": {
                   "type": "string",
-                  "example": "common\\\\resources\\\\TemplateStatus: the code 'Archived' does not exist."
+                  "example": "TemplateStatus: the code 'Archived' does not exist."
                 }
               },
               "type": "object"
@@ -1572,7 +1572,7 @@ Responses:
 }
 ```
 
-### `assignments.create(documentId, payload)`
+### `assignments.create(documentId, payload, { idempotencyKey })`
 
 `POST /v1/documents/{documentId}/assignments`
 
@@ -1584,6 +1584,16 @@ Parameters:
 [
   {
     "$ref": "#/components/parameters/DocumentId"
+  },
+  {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "description": "Any text, case-sensitive and new for each assignment you mean to create (a UUID, say). Retrying with the same key after a lost response answers the assignment the first request created, as it stands now, and sends and charges nothing, whatever the body says. An `account_id` in the body, if you send one, must be the document's workspace: another one answers `404`, with or without a key (an OAuth token uses its own workspace and ignores it). A key belongs to its document and doesn't expire; another key is a second assignment, refused as without one. An OAuth token without `documents:read` can't read the assignment back: its key is ignored. `409` with code `IdempotencyKeyInUse` if the first request is still running after 5 seconds: try again. An empty value counts as no key.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "example": "0f8fad5b-d9cb-469f-a165-70867728950e"
+    }
   }
 ]
 ```
@@ -1684,7 +1694,7 @@ Request body:
                   "example": 1
                 },
                 "sign_as": {
-                  "description": "The capacity the signer signs in (\"assinar como\"): a party, a witness, a guarantor… `Sign`, plain signing, when left out or `null`. Any other value prints on the signer's row of the certificate page as the sender's statement (for `Witness`, \"Indicado pelo remetente como testemunha\"); neither the invitation nor the signing page shows it. Fixed once the assignment is created and read back with **Get signer capacities**; no other answer or webhook carries it. Matched exactly; anything else, or two values for one signer, answers `400`, unless the signer is listed twice, once per value, as `id` says.",
+                  "description": "The capacity the signer signs in (\"assinar como\"): a party, a witness, a guarantor… `Sign`, plain signing, when left out or `null`. Any other value prints on the signer's row of the certificate page as the sender's statement (for `Witness`, \"Indicado pelo remetente como testemunha\"); neither the invitation nor the signing page shows it. Fixed once the assignment is created and read back with **Get signer capacities**; no other answer or webhook carries it, except the `signer_handoff` and `signer_replaced` webhooks and their entries in the document's activities. Matched exactly; anything else, or two values for one signer, answers `400`, unless the signer is listed twice, once per value, as `id` says.",
                   "type": [
                     "string",
                     "null"
@@ -1835,6 +1845,14 @@ Request body:
             ],
             "example": false
           },
+          "require_signature_image": {
+            "description": "`true`: a signer signs only once they have a signature image (`POST /v1/signature`). Without one, **Sign assignment items** and **Sign multiple documents** refuse this document's signature with `400` and code `SignatureMissing`. An image the signer created for an earlier document counts. It matters for `method: virtual`, which otherwise signs without an image and leaves it out of the certificate page; `collect` always needs one. A `DigitalCertificate` signer draws none and signs as before. `false`, `null` or left out, signing as before; anything else answers `400`. Set on creation only.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "max_total_credits": {
             "description": "Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.",
             "type": [
@@ -1909,10 +1927,24 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`)."
+    "description": "The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, `require_signature_image` is not `true`, `false` or `null`, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`)."
   },
   "409": {
-    "$ref": "#/components/responses/CreditCeilingExceeded"
+    "description": "The request costs more than `max_total_credits` (`CreditCeilingExceeded`), or another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`).",
+    "content": {
+      "application/json": {
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "$ref": "#/components/schemas/SendConflict"
+            }
+          ]
+        }
+      }
+    }
   },
   "429": {
     "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is kept or charged.",
@@ -2099,6 +2131,14 @@ Request body:
           "signers"
         ],
         "properties": {
+          "require_signature_image": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "signers": {
             "description": "One entry per template role (editor roles are ignored for cost calculation).",
             "type": "array",
@@ -2519,6 +2559,14 @@ Request body:
               "null"
             ]
           },
+          "require_signature_image": {
+            "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**; the assignment is made with it. `false`, `null` or left out, signing as before; anything else answers `400`, before any document is made. A `DigitalCertificate` signer needs none.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "max_total_credits": {
             "description": "Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.",
             "type": "number",
@@ -2561,7 +2609,7 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`."
+    "description": "The roles, signers, methods or editor fields sent cannot make a document, `require_signature_image` is not `true`, `false` or `null`, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it after every other check when sent (letter case aside) on two `CopyReceiver` roles, or on two `Signer` roles unless they are its two capacities: two different `sign_as`. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`."
   },
   "404": {
     "$ref": "#/components/responses/NotFound",
@@ -2572,36 +2620,12 @@ Responses:
     "content": {
       "application/json": {
         "schema": {
-          "type": "object",
           "allOf": [
             {
               "$ref": "#/components/schemas/ErrorEnvelope"
             },
             {
-              "properties": {
-                "status": {
-                  "type": "integer",
-                  "example": 409
-                },
-                "code": {
-                  "type": "string",
-                  "enum": [
-                    "CreditCeilingExceeded",
-                    "IdempotencyKeyInUse"
-                  ]
-                },
-                "total_credits": {
-                  "description": "With `CreditCeilingExceeded`: what the request costs now.",
-                  "type": "number",
-                  "example": 1.5
-                },
-                "max_total_credits": {
-                  "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
-                  "type": "number",
-                  "example": 1
-                }
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/SendConflict"
             }
           ]
         }
@@ -4207,7 +4231,7 @@ Responses:
     }
   },
   "400": {
-    "description": "Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.",
+    "description": "Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `require_signature_image` (other than `true`, `false` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.",
     "content": {
       "application/json": {
         "schema": {
@@ -4242,36 +4266,12 @@ Responses:
     "content": {
       "application/json": {
         "schema": {
-          "type": "object",
           "allOf": [
             {
               "$ref": "#/components/schemas/ErrorEnvelope"
             },
             {
-              "properties": {
-                "status": {
-                  "type": "integer",
-                  "example": 409
-                },
-                "code": {
-                  "type": "string",
-                  "enum": [
-                    "CreditCeilingExceeded",
-                    "IdempotencyKeyInUse"
-                  ]
-                },
-                "total_credits": {
-                  "description": "With `CreditCeilingExceeded`: what the envelope costs now.",
-                  "type": "number",
-                  "example": 1.5
-                },
-                "max_total_credits": {
-                  "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
-                  "type": "number",
-                  "example": 1
-                }
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/SendConflict"
             }
           ]
         }
@@ -5759,62 +5759,6 @@ Responses:
 }
 ```
 
-### `responses/CreditCeilingExceeded`
-
-```json
-{
-  "description": "The request sent `max_total_credits` and costs more now: the client estimates again and decides. Nothing was created or charged.",
-  "content": {
-    "application/json": {
-      "schema": {
-        "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ErrorEnvelope"
-          },
-          {
-            "properties": {
-              "status": {
-                "type": "integer",
-                "example": 409
-              },
-              "message": {
-                "type": "string",
-                "example": "This request costs 1.5 credits, more than the max_total_credits of 1."
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "CreditCeilingExceeded"
-                ],
-                "example": "CreditCeilingExceeded"
-              },
-              "total_credits": {
-                "description": "What the request costs now.",
-                "type": "number",
-                "example": 1.5
-              },
-              "max_total_credits": {
-                "description": "The ceiling it was sent with.",
-                "type": "number",
-                "example": 1
-              }
-            },
-            "type": "object"
-          }
-        ]
-      },
-      "example": {
-        "status": 409,
-        "message": "This request costs 1.5 credits, more than the max_total_credits of 1.",
-        "code": "CreditCeilingExceeded",
-        "total_credits": 1.5,
-        "max_total_credits": 1
-      }
-    }
-  }
-}
-```
 
 ### `responses/EnvelopesFeatureForbidden`
 
@@ -6489,7 +6433,8 @@ Responses:
             "Approved",
             "Declined",
             "Expired",
-            "Abandoned"
+            "Abandoned",
+            null
           ],
           "example": "InReview"
         },
@@ -6618,7 +6563,8 @@ Responses:
       "enum": [
         "PendingPayment",
         "InsufficientDocuments",
-        "InsufficientCredits"
+        "InsufficientCredits",
+        null
       ],
       "example": null
     },
@@ -7720,6 +7666,14 @@ Responses:
       ],
       "example": "weekly"
     },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**, for every document of the envelope; one added later takes the envelope's. A `DigitalCertificate` signer needs none. `false`, `null` or left out, signing as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "signers": {
       "description": "Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.",
       "type": "array",
@@ -8030,7 +7984,8 @@ Responses:
         "NotOnWhatsapp",
         "RecipientRestricted",
         "NotSent",
-        "Unknown"
+        "Unknown",
+        null
       ],
       "example": "MailboxFull"
     },
@@ -8211,6 +8166,38 @@ Responses:
 }
 ```
 
+### `schemas/SendConflict`
+
+```json
+{
+  "description": "What the error of a send refused with `409` adds, when it takes `max_total_credits` and an `Idempotency-Key`.",
+  "properties": {
+    "status": {
+      "type": "integer",
+      "example": 409
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "CreditCeilingExceeded",
+        "IdempotencyKeyInUse"
+      ]
+    },
+    "total_credits": {
+      "description": "With `CreditCeilingExceeded`: what the send costs now.",
+      "type": "number",
+      "example": 1.5
+    },
+    "max_total_credits": {
+      "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
+      "type": "number",
+      "example": 1
+    }
+  },
+  "type": "object"
+}
+```
+
 ### `schemas/Signer`
 
 ```json
@@ -8266,7 +8253,8 @@ Responses:
       ],
       "enum": [
         "pt-BR",
-        "en"
+        "en",
+        null
       ],
       "example": null
     }
@@ -8641,11 +8629,14 @@ Responses:
       "example": null
     },
     "payload": {
-      "description": "Event-specific parameters; keys vary per event.",
+      "description": "Event-specific parameters. Events without parameters can carry `[]` or `null`.",
       "type": [
         "object",
+        "array",
         "null"
       ],
+      "items": {},
+      "maxItems": 0,
       "additionalProperties": true
     },
     "origin": {
@@ -8692,7 +8683,7 @@ Responses:
 
 ## Webhook deliveries
 
-Assinafy `POST`s every subscribed event to the endpoint URL, `<functions URL>/assinafy/webhook?token=<token>`, with the `schemas/WebhookEvent` body. Signature, delivery and expiration subscriptions are `signer_signed_document`, `signer_rejected_document`, `user_rejected_document`, `document_ready`, `document_processing_failed`, `document_expired`, `signature_requested`, `signature_request_delivery_failed`, `signature_request_delivered`, `signature_request_opened`, `signer_identity_verified`, `signer_identity_verification_failed`, `signer_identity_review_required`, `signer_identity_review_approved` and `signer_identity_review_rejected`. Contract subscriptions are `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Each has a `Document` as `object`. The `signature_requested` subscription covers both invitations and automatic reminders. A reminder also emits `signature_reminder_sent`, so only the first event is needed to refresh delivery history.
+Assinafy `POST`s every subscribed event to the endpoint URL, `<functions URL>/assinafy/webhook?token=<token>`, with the `schemas/WebhookEvent` body. Signature, delivery and expiration subscriptions are `signer_signed_document`, `signer_rejected_document`, `signer_replaced`, `user_rejected_document`, `document_ready`, `document_processing_failed`, `document_expired`, `signature_requested`, `signature_request_delivery_failed`, `signature_request_delivered`, `signature_request_opened`, `signer_identity_verified`, `signer_identity_verification_failed`, `signer_identity_review_required`, `signer_identity_review_approved` and `signer_identity_review_rejected`. Contract subscriptions are `document_contract_updated`, `document_contract_renewal_notice`, `document_contract_expiring`, `document_contract_expired`, `document_contract_renewed`, `document_contract_terminated`, `document_contract_amended` and `document_contract_amendment_updated`. Each has a `Document` as `object`. The `signature_requested` subscription covers both invitations and automatic reminders. A reminder also emits `signature_reminder_sent`, so only the first event is needed to refresh delivery history. `signer_replaced` means the sender put another person in a pending signer's place in Assinafy; the read replaces the stored signer list.
 
 Signed endpoints add the Standard Webhooks headers below; the app verifies them with `WebhookVerifier.verifySignature(rawBody, headers)` (HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{rawBody}`, five-minute replay window). After authentication, the app reads only `account_id`, `event`, `object.type` and `object.id`. It finds the matching Twenty document in the endpoint's account and re-reads `contracts.get` for a contract event, or `documents.details` for a signature event. Contract events also refresh certificated and other final signature records. Payload terms, signer information and other body fields are never used or stored; duplicate deliveries only repeat the read. Existing endpoints on the app's own route acquire these subscriptions during reconciliation.
 

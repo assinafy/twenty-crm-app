@@ -5,6 +5,18 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-24
+
+### Alterado
+
+- O envio de um PDF leva uma chave de idempotência à Assinafy, como os envios de modelos e envelopes.
+- Com os webhooks ativos, o painel mostra o novo signatário assim que ele é substituído na Assinafy.
+- A assinatura no Twenty não depende mais das conexões OAuth do membro.
+
+### Corrigido
+
+- Quando um PDF é enviado de novo após uma recusa, os webhooks atualizam o envio confirmado, e não a tentativa que falhou.
+
 ## [1.8.0] - 2026-12-22
 
 ### Alterado
@@ -248,6 +260,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.8.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.1
 [1.8.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.0
 [1.7.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.1
 [1.7.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.0

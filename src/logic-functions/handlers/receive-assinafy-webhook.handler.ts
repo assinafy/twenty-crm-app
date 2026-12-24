@@ -6,7 +6,7 @@ import { type RoutePayload } from 'twenty-sdk/logic-function';
 import { listBackgroundCredentials } from 'src/assinafy-client/list-background-credentials';
 import { resolveBackgroundAccounts } from 'src/assinafy-client/resolve-background-accounts';
 import { CONTRACT_WEBHOOK_EVENTS } from 'src/constants/assinafy';
-import { findAssinafyDocuments } from 'src/data/find-assinafy-documents';
+import { findUploadReference } from 'src/data/find-upload-reference';
 import { readWebhookEndpoints } from 'src/services/read-webhook-endpoints.service';
 import { syncAssinafyContract } from 'src/services/sync-assinafy-contract.service';
 import { syncAssinafyDocument } from 'src/services/sync-assinafy-document.service';
@@ -62,10 +62,8 @@ export const receiveAssinafyWebhookHandler = async (
   const eventType = (event.body as { event?: unknown } | null)?.event;
   const isContractEvent = typeof eventType === 'string' && CONTRACT_WEBHOOK_EVENTS.includes(eventType);
 
-  const [record] = await findAssinafyDocuments(ctx.appCore, {
-    filter: { assinafyDocumentId: { eq: documentId } },
-    first: 1,
-  });
+  // An upload can be sent again after a refused attempt: the FAILED record of that attempt is never the one to update.
+  const record = await findUploadReference(ctx.appCore, documentId);
   if (!record || record.assinafyAccountId !== endpoint.accountId || (!isContractEvent && isFinalStatus(record.status))) {
     return 'ignored';
   }

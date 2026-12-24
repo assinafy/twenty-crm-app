@@ -4,15 +4,12 @@ import { E2E_TWENTY_URL } from 'src/__tests__/e2e/e2e-constants';
 import { findDocumentRecords, pdfRequest, prepare, sendBody } from 'src/__tests__/e2e/e2e-flows';
 import { clearApiKey, findE2eApp, frontEndToken, useSimulatorApiKey } from 'src/__tests__/e2e/e2e-twenty';
 import { graphql } from 'src/__tests__/e2e/graphql';
-import { simulator } from 'src/__tests__/e2e/simulator-client';
+import { scriptedReply as reply, simulator } from 'src/__tests__/e2e/simulator-client';
 import { createCrmFixtures } from 'src/__tests__/integration/crm-fixtures';
 import { callRoute, runCleanup } from 'src/__tests__/integration/twenty-api';
 import { type DocumentSummary } from 'src/types/document-summary';
 
 const cleanup: Array<() => Promise<unknown>> = [];
-const reply = (method: string, pathRegex: string, data: unknown, times?: number) => ({
-  method, pathRegex, times, action: { status: 200, body: { status: 200, message: '', data } },
-});
 
 afterAll(async () => {
   await runCleanup(cleanup);

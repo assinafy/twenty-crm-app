@@ -5,12 +5,12 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@assinafy/sdk@npm:4.6.0":
-  version: 4.6.0
-  resolution: "@assinafy/sdk@npm:4.6.0"
+"@assinafy/sdk@npm:4.7.0":
+  version: 4.7.0
+  resolution: "@assinafy/sdk@npm:4.7.0"
   dependencies:
-    axios: "npm:^1.22.0"
-  checksum: 10c0/0084caa538cc941969fcf177cd419112cfa9c1fe37cebfe3707f4febb0dcec0b3e670132601fc61243a6fa2c2ace100312144cc39931276ebd6f89994f6f791d
+    axios: "npm:^1.23.0"
+  checksum: 10c0/d8333f0bc878b7582a8b79fdd9d47ae85090269b639e91aec817db3c59a0fdbaab06415ee47b2581f1900b8a5f0ad986b7079bcca132010044f12174f449831b
   languageName: node
   linkType: hard
 
@@ -18,7 +18,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@assinafy/twenty-app@workspace:."
   dependencies:
-    "@assinafy/sdk": "npm:4.6.0"
+    "@assinafy/sdk": "npm:4.7.0"
     "@types/node": "npm:^26.6.6"
     "@types/react": "npm:^19.3.0"
     "@vitest/coverage-v8": "npm:^5.1.0"
@@ -1583,14 +1583,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^1.22.0":
-  version: 1.22.0
-  resolution: "axios@npm:1.22.0"
+"axios@npm:^1.23.0":
+  version: 1.23.0
+  resolution: "axios@npm:1.23.0"
   dependencies:
     follow-redirects: "npm:^1.16.2"
     form-data: "npm:^4.0.6"
     https-proxy-agent: "npm:^5.0.1"
-  checksum: 10c0/6005369fc75b99c53502c773c4576a33a4419800841060cb0e7b3e29c076cad0f1863eeab0924e507723194d539b6e1ed5879e1d2c75af7877627eea15a334db
+  checksum: 10c0/2a77b3eafb1499abc60edb3b506f572f17bfccaade4100d96c3a8a1589e907e65c0b26525cff1e9ecb125508cfe8118015ba5ad895b2edcb0884d9e9cef12fda
   languageName: node
   linkType: hard
 

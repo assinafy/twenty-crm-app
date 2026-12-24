@@ -392,6 +392,20 @@ describe('Assinafy sandbox (live)', () => {
     sent = record!;
   });
 
+  it('answers a repeated idempotency key with the first assignment', async () => {
+    const replayed = await resolved.client.assignments.create(
+      sent.assinafyDocumentId ?? '',
+      {
+        method: 'virtual',
+        signers: (sent.signers ?? []).map(({ id }) => ({ id, verification_method: 'Email', notification_methods: ['Email'] })),
+        max_total_credits: prepared.estimate.totalCredits,
+      },
+      { idempotencyKey: sent.requestId ?? '' },
+    );
+
+    expect(replayed.id).toBe(sent.assinafyAssignmentId);
+  });
+
   it('returns the assignment and its summary on document details (expand=assignment)', async () => {
     const documentId = sent.assinafyDocumentId ?? '';
     const details = await resolved.client.documents.details(documentId);

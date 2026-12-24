@@ -100,7 +100,7 @@ describe('API key credential through the simulator', () => {
       const record = await findDocumentRecord(sent.summary.documentRecordId);
 
       expect(calls(log, 'POST', new RegExp(`^/v1/documents/${documentId}/assignments$`))).toEqual([
-        expect.objectContaining({ status: 200 }),
+        expect.objectContaining({ status: 200, idempotencyKey: sent.body.requestId }),
       ]);
       expect(record).toMatchObject({
         status: 'PENDING_SIGNATURE',

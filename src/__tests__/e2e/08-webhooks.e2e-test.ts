@@ -5,11 +5,11 @@ import {
   type E2eApp,
   findE2eApp,
   frontEndToken,
+  runCronUntilEndpoints,
   runSyncCron,
   useSimulatorApiKey,
   waitForHealthStatus,
 } from 'src/__tests__/e2e/e2e-twenty';
-import { poll } from 'src/__tests__/e2e/poll';
 import { simulator, type SimWebhookEndpoint } from 'src/__tests__/e2e/simulator-client';
 import { createCrmFixtures, type CrmFixtures } from 'src/__tests__/integration/crm-fixtures';
 import { callRoute, runCleanup, setAppVariable } from 'src/__tests__/integration/twenty-api';
@@ -21,16 +21,8 @@ let app: E2eApp;
 let crm: CrmFixtures;
 let token: string;
 
-// Twenty memoizes application variables for up to 10 s, so the cron runs until it sees the change.
 const cronUntil = (accept: (endpoints: SimWebhookEndpoint[]) => boolean, label: string) =>
-  poll(
-    async () => {
-      await runSyncCron(app);
-      return simulator.webhookEndpoints();
-    },
-    accept,
-    { timeoutMs: 60_000, intervalMs: 2_000, label },
-  );
+  runCronUntilEndpoints(app, accept, label);
 
 beforeAll(async () => {
   app = await findE2eApp();
@@ -93,7 +85,7 @@ describe('webhooks', () => {
     expect(after?.lastError || null).toBeNull();
     expect((await simulator.logSince(mark)).some(({ method, path }) => method === 'GET' && path === `/v1/documents/${documentId}`)).toBe(true);
 
-    for (const event of ['signature_requested', 'signature_request_delivery_failed', 'signature_request_delivered', 'signature_request_opened']) {
+    for (const event of ['signer_replaced', 'signature_requested', 'signature_request_delivery_failed', 'signature_request_delivered', 'signature_request_opened']) {
       const start = await simulator.mark();
       expect(await simulator.deliverWebhook(event, documentId)).toEqual([
         { endpointId: endpoint.id, status: 200, body: JSON.stringify({ outcome: 'synced' }) },

@@ -6,7 +6,7 @@ import { buildContext } from 'src/__tests__/fixtures/build-context';
 import { buildDocumentRecord } from 'src/__tests__/fixtures/build-document-record';
 import { buildStoredSigner } from 'src/__tests__/fixtures/build-stored-signer';
 import { MEMBER_EXECUTION_CONTEXT } from 'src/__tests__/fixtures/member-execution-context';
-import { listInteractiveCredentials } from 'src/assinafy-client/list-interactive-credentials';
+import { readApiKeyCredential } from 'src/assinafy-client/read-api-key-credential';
 import { resolveCredentialAccount } from 'src/assinafy-client/resolve-credential-account';
 import { requireAssinafyDocument } from 'src/data/require-assinafy-document';
 import embed from 'src/logic-functions/embed-session.logic-function';
@@ -17,7 +17,7 @@ const query = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock('twenty-client-sdk/metadata', () => ({ MetadataApiClient: class { query = query; } }));
 vi.mock('src/logic-functions/utils/build-handler-context.util', () => ({ buildHandlerContext: vi.fn<typeof buildHandlerContext>() }));
 vi.mock('src/data/require-assinafy-document', () => ({ requireAssinafyDocument: vi.fn<typeof requireAssinafyDocument>() }));
-vi.mock('src/assinafy-client/list-interactive-credentials', () => ({ listInteractiveCredentials: vi.fn<typeof listInteractiveCredentials>() }));
+vi.mock('src/assinafy-client/read-api-key-credential', () => ({ readApiKeyCredential: vi.fn<typeof readApiKeyCredential>() }));
 vi.mock('src/assinafy-client/resolve-credential-account', () => ({ resolveCredentialAccount: vi.fn<typeof resolveCredentialAccount>() }));
 
 const route = embed.config.handler as (event: unknown, context: unknown) => Promise<unknown>;
@@ -35,7 +35,7 @@ beforeEach(() => {
     new Response(readFileSync('signing/assinafy-sign.html', 'utf8'), { headers: { 'content-type': 'text/html; charset=utf-8' } })));
   vi.mocked(buildHandlerContext).mockReturnValue(buildContext());
   vi.mocked(requireAssinafyDocument).mockResolvedValue(buildDocumentRecord({ signers: [signer] }));
-  vi.mocked(listInteractiveCredentials).mockResolvedValue([apiKeyCredential]);
+  vi.mocked(readApiKeyCredential).mockReturnValue(apiKeyCredential);
   vi.mocked(resolveCredentialAccount).mockResolvedValue(buildResolved({ embed: { createSession, listOrigins }, documents: { details } }));
   query.mockResolvedValue({ currentUser: member });
   listOrigins.mockResolvedValue([{ origin: 'https://crm.example.invalid' }]);
@@ -52,7 +52,7 @@ describe('embedded signing', () => {
     'checks pending membership before resolving credentials (%j)', async (patch) => {
       vi.mocked(requireAssinafyDocument).mockResolvedValue(buildDocumentRecord({ signers: [signer], ...patch }));
       await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
-      expect(listInteractiveCredentials).not.toHaveBeenCalled();
+      expect(readApiKeyCredential).not.toHaveBeenCalled();
     },
   );
 
@@ -88,12 +88,12 @@ describe('embedded signing', () => {
     'refuses a mismatched user before any provider call (%j)', async (patch) => {
       query.mockResolvedValue({ currentUser: { ...member, ...patch } });
       await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
-      expect(listInteractiveCredentials).not.toHaveBeenCalled();
+      expect(readApiKeyCredential).not.toHaveBeenCalled();
     },
   );
 
   it('refuses an unregistered origin, missing key, different workspace and changed assignment', async () => {
-    vi.mocked(listInteractiveCredentials).mockResolvedValueOnce([]);
+    vi.mocked(readApiKeyCredential).mockReturnValueOnce(null);
     vi.mocked(resolveCredentialAccount).mockResolvedValueOnce(buildResolved({}, 'other'));
     listOrigins.mockResolvedValueOnce([]);
     details.mockResolvedValueOnce({ status: 'certificated' });

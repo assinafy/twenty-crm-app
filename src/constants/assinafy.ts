@@ -47,6 +47,7 @@ export const CONTRACT_WEBHOOK_EVENTS = [
 export const WEBHOOK_EVENTS = [
   'signer_signed_document',
   'signer_rejected_document',
+  'signer_replaced',
   'user_rejected_document',
   'document_ready',
   'document_processing_failed',

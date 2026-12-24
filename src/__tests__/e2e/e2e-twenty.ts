@@ -3,7 +3,7 @@ import { inject } from 'vitest';
 import { E2E_TWENTY_URL, SIM_URL } from 'src/__tests__/e2e/e2e-constants';
 import { graphql } from 'src/__tests__/e2e/graphql';
 import { poll } from 'src/__tests__/e2e/poll';
-import { fetchInContainer } from 'src/__tests__/e2e/simulator-client';
+import { fetchInContainer, simulator, type SimWebhookEndpoint } from 'src/__tests__/e2e/simulator-client';
 import { executeLogicFunction, type InstalledApp, setAppVariable } from 'src/__tests__/integration/twenty-api';
 import {
   ASSINAFY_ACCOUNT_ID_VARIABLE,
@@ -116,6 +116,17 @@ export const runSyncCron = async (app: E2eApp) => {
   if (result.status !== 'SUCCESS') throw new Error(`The sync cron failed: ${JSON.stringify(result.error)}`);
   return result.data as { found: number; synced: number; failed: number; skipped: number; purged: number };
 };
+
+// Twenty memoizes application variables for up to 10 s, so the cron runs until it sees the change.
+export const runCronUntilEndpoints = (app: E2eApp, accept: (endpoints: SimWebhookEndpoint[]) => boolean, label: string) =>
+  poll(
+    async () => {
+      await runSyncCron(app);
+      return simulator.webhookEndpoints();
+    },
+    accept,
+    { timeoutMs: 60_000, intervalMs: 2_000, label },
+  );
 
 export type ConnectedAccount = {
   id: string;

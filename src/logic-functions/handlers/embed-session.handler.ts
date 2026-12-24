@@ -1,6 +1,6 @@
 import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 
-import { listInteractiveCredentials } from 'src/assinafy-client/list-interactive-credentials';
+import { readApiKeyCredential } from 'src/assinafy-client/read-api-key-credential';
 import { resolveCredentialAccount } from 'src/assinafy-client/resolve-credential-account';
 import { requireAssinafyDocument } from 'src/data/require-assinafy-document';
 import { type MemberHandlerContext } from 'src/types/member-handler-context';
@@ -29,7 +29,7 @@ export const embedSessionHandler = async (
   if (!signer || !isAssinafyId(signer.id) || signer.completed || signer.declined) throw unavailable();
 
   // OAuth applications cannot mint sessions. This operation only uses the matching workspace key.
-  const key = (await listInteractiveCredentials(ctx.userWorkspaceId)).find(({ kind }) => kind === 'apiKey');
+  const key = readApiKeyCredential();
   if (!key) throw unavailable();
   const { accountId, client } = await resolveCredentialAccount(key, ctx.createAssinafyClient, { maxRetries: 0 });
   if (accountId !== assinafyAccountId) throw unavailable();

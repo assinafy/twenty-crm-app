@@ -687,6 +687,7 @@ export const createSimulator = (options) => {
     const url = new URL(req.url, 'http://simulator.invalid');
     const entry = { at: new Date(now()).toISOString(), method: req.method, path: url.pathname, status: 0, kind: 'api' };
     if (req.method === 'DELETE' && url.searchParams.get('unassigned_only') === 'true') entry.unassignedOnly = true;
+    if (req.headers['idempotency-key']) entry.idempotencyKey = req.headers['idempotency-key'];
 
     try {
       if (url.pathname.startsWith('/__sim/')) {
