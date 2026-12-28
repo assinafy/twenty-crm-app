@@ -26,7 +26,7 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     sharp: "npm:^0.35.6"
-    twenty: "npm:2.72.0"
+    twenty: "npm:2.74.0"
     twenty-client-sdk: "npm:2.72.0"
     twenty-sdk: "npm:2.72.0"
     twenty-ui: "npm:2.72.0"
@@ -3015,9 +3015,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"twenty@npm:2.72.0":
-  version: 2.72.0
-  resolution: "twenty@npm:2.72.0"
+"twenty@npm:2.74.0":
+  version: 2.74.0
+  resolution: "twenty@npm:2.74.0"
   dependencies:
     chokidar: "npm:^3.6.0"
     esbuild: "npm:^0.28.1"
@@ -3025,7 +3025,7 @@ __metadata:
     typescript: "npm:^5.9.3"
   bin:
     twenty: dist/cli.cjs
-  checksum: 10c0/43088f2f7537eb5fa5e68f7d06ada04beb76125ddfb973bb71afad944cf5cbb07f378444991649aac887c8b513abaffdc24205c6374900d27cf66cfc84b5a626
+  checksum: 10c0/b37d2dcd06bab26eb244ca78c270fd3d201abc55a6861a2e70a9132ce057b0ef4a8fc75a2c97188df9e6b6104b6547b33004bc6e4bb5738d3e7b664f376472d1
   languageName: node
   linkType: hard
 
