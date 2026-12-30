@@ -39,7 +39,7 @@ describe('findSignatureTemplate', () => {
       editorFields: [{ fieldId: 'field-price', label: 'Price' }],
       supportsDigitalCertificate: true,
     });
-    expect(list).toHaveBeenCalledExactlyOnceWith({ page: 1, per_page: 50 });
+    expect(list).toHaveBeenCalledExactlyOnceWith({ page: 1, per_page: 50, status: 'Ready' });
   });
 
   it('pages through templates 50 at a time', async () => {
@@ -47,9 +47,9 @@ describe('findSignatureTemplate', () => {
 
     await expect(result).resolves.toMatchObject({ id: 'template-1' });
     expect(list.mock.calls.map(([params]) => params)).toEqual([
-      { page: 1, per_page: 50 },
-      { page: 2, per_page: 50 },
-      { page: 3, per_page: 50 },
+      { page: 1, per_page: 50, status: 'Ready' },
+      { page: 2, per_page: 50, status: 'Ready' },
+      { page: 3, per_page: 50, status: 'Ready' },
     ]);
   });
 

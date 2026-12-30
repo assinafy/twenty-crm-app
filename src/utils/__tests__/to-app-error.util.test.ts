@@ -53,6 +53,10 @@ describe('toAppError', () => {
     expect(toAppError(refusal, 'billable').code).toBe(expected);
   });
 
+  it.each(['FreePlanEmailLimit', 'FreePlanEmailLimitExceeded'])('reports the daily invitation limit %s as a definite refusal', (code) => {
+    expect(toAppError(ApiError.fromResponse(429, { status: 429, code }), 'billable').code).toBe('EMAIL_LIMIT_REACHED');
+  });
+
   it('maps other 403s to FORBIDDEN', () => {
     expect(toAppError(apiError(403), 'read').code).toBe('FORBIDDEN');
     expect(toAppError(apiError(403, 'x', { scheme: 'Bearer', error: 'invalid_token' }), 'read').code).toBe('FORBIDDEN');

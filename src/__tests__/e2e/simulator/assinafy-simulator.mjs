@@ -79,6 +79,7 @@ const json = (status, body, headers = {}) => ({
   body: JSON.stringify(body),
 });
 const apiError = (status, message, headers) => json(status, { status, message, data: null }, headers);
+const noContractTerms = () => json(404, { status: 404, message: 'No contract terms', data: null, code: 'NoContractTerms' });
 const oauthError = (status, error, description) =>
   json(status, { error, error_description: description }, { 'cache-control': 'no-store' });
 
@@ -434,7 +435,7 @@ export const createSimulator = (options) => {
     if (!entry || entry.accountId !== accountId) return apiError(404, 'Document not found');
     const current = entry.contract;
     if (req.method === 'GET' && action === undefined) {
-      return current === null ? apiError(404, 'No contract terms') : envelope(current);
+      return current === null ? noContractTerms() : envelope(current);
     }
     if ((action === undefined && req.method !== 'PUT') || (action !== undefined && req.method !== 'POST')) {
       return apiError(405, 'Method not allowed');
@@ -457,7 +458,7 @@ export const createSimulator = (options) => {
       entry.contract = { ...next, ...Object.fromEntries(keys.map((key) => [key, body[key]])), updated_at: changed ? stamp : next.updated_at };
       return envelope(entry.contract);
     }
-    if (current === null) return apiError(404, 'No contract terms');
+    if (current === null) return noContractTerms();
     if (action === 'terminate') {
       entry.contract = { ...current, status: 'terminated', updated_at: stamp };
       return envelope(entry.contract);

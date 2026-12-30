@@ -1,6 +1,6 @@
 {
   "name": "@assinafy/twenty-app",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "Envie documentos para assinatura com a Assinafy e gerencie seus contratos pelo Twenty.",
   "license": "MIT",
   "author": "Assinafy",
@@ -57,7 +57,7 @@
     "check:emails": "node scripts/check-no-real-emails.mjs"
   },
   "dependencies": {
-    "@assinafy/sdk": "4.7.0"
+    "@assinafy/sdk": "4.8.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -67,10 +67,10 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
-    "twenty": "2.72.0",
-    "twenty-client-sdk": "2.72.0",
-    "twenty-sdk": "2.72.0",
-    "twenty-ui": "2.72.0",
+    "twenty": "2.74.0",
+    "twenty-client-sdk": "2.74.0",
+    "twenty-sdk": "2.74.0",
+    "twenty-ui": "2.74.0",
     "typescript": "6.0.3",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"

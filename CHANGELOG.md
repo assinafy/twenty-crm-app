@@ -5,6 +5,19 @@ Todas as alterações relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e este projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-29
+
+### Alterado
+
+- A estimativa de um modelo inclui a opção de assinatura no Twenty, e uma restrição do plano aparece antes da confirmação do envio.
+- O app considera os primeiros 200 modelos prontos do workspace, sem contar os que ainda estão em preparação.
+
+### Corrigido
+
+- Um envio com mais convites do que o limite diário do plano gratuito informa esse limite, em vez de pedir para tentar novamente em instantes.
+- As condições do contrato continuam no Twenty quando a conexão não tem acesso ao documento na Assinafy.
+- Um prazo para assinar posterior à data máxima aceita pela Assinafy é recusado antes da estimativa.
+
 ## [1.8.1] - 2026-12-24
 
 ### Alterado
@@ -260,6 +273,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   criada.
 - Interface em português do Brasil.
 
+[1.8.2]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.2
 [1.8.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.1
 [1.8.0]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.8.0
 [1.7.1]: https://github.com/assinafy/twenty-crm-app/releases/tag/v1.7.1

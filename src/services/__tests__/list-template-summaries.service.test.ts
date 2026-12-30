@@ -28,7 +28,7 @@ describe('listTemplateSummaries', () => {
     const summaries = await listTemplateSummaries(clientWith(list));
 
     expect(summaries.map((summary) => summary.id)).toEqual(['a']);
-    expect(list).toHaveBeenCalledExactlyOnceWith({ page: 1, per_page: 50 });
+    expect(list).toHaveBeenCalledExactlyOnceWith({ page: 1, per_page: 50, status: 'Ready' });
   });
 
   it('stops at the last page reported by Assinafy', async () => {

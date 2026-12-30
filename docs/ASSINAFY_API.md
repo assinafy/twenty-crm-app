@@ -137,13 +137,13 @@ The webhook route requires the stored URL token and, for signed registrations, `
 
 The application calls `https://api.assinafy.com.br/v1` over HTTPS. OAuth consent uses `https://auth.assinafy.com.br/oauth/authorize`. Only the live suite uses `https://sandbox.assinafy.com.br/v1`; the end-to-end harness rewrites a temporary app copy to its simulator.
 
-`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 4.7.0 and configures billable assignment, envelope creation, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF, envelope and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. All three set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
+`AssinafyClient` receives either `apiKey` (sent as `X-Api-Key`) or `token` (sent as `Authorization: Bearer`). Never supply both. The resolved workspace ID is set as the client's `accountId`. The default timeout is 30 seconds and safe reads can retry twice. The app uses `@assinafy/sdk` 4.8.0 and configures billable assignment, envelope creation, template creation and resend calls without automatic replay. The app wraps those calls with `billable` to preserve uncertain outcomes. PDF, envelope and template sends include the confirmed `max_total_credits` ceiling, rounded to cents. All three set `Idempotency-Key` to the Twenty `requestId` with `maxRetries: 0`; a keyed request must not opt the app into the SDK's 429 retry behavior.
 
 Successful JSON HTTP responses use `{ "status": 200, "message": "", "data": ... }`. Single-resource SDK methods return `data` directly; paginated list methods return `{ data, meta }` and `embed.listOrigins()` returns an array. `meta` comes from `X-Pagination-Current-Page`, `X-Pagination-Total-Count`, `X-Pagination-Page-Count` and `X-Pagination-Per-Page`. Downloads return bytes. OAuth responses have their own payloads.
 
 ## Signing payloads
 
-All identifiers and contact data below are synthetic. Replace them with values resolved for the selected workspace. Expiration must be at least 65 minutes ahead when this app sends. A1 and A3 use the same `DigitalCertificate` API value; the certificate stays with its owner.
+All identifiers and contact data below are synthetic. Replace them with values resolved for the selected workspace. Expiration must be at least 65 minutes ahead when this app sends. The latest accepted value is `2106-02-07T06:28:15Z`. A1 and A3 use the same `DigitalCertificate` API value; the certificate stays with its owner.
 
 Signer creation:
 
@@ -157,7 +157,7 @@ The WhatsApp phone is omitted for email invitations. A certificate or biometric 
 {"government_id":"11144477735"}
 ```
 
-The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. SDK 4.7.0 rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; SDK 4.6.0 preserves them in the HTTP payload.
+The government ID is sent only to Assinafy and is never persisted in Twenty. Email verification sends `verification_method: "Email"` with `notification_methods: ["Email"]`; WhatsApp verification sends `"Whatsapp"` with `["Whatsapp"]`; certificate verification (`"DigitalCertificate"`, A1 or A3 certificate media chosen by the signer at signing time) takes either channel, chosen by the member. A certificate signer requires `method: "virtual"`: the certificate flow completes the signer's virtual item, while the ordinary signing endpoint refuses certificate signers and cannot submit placed `collect` fields. The SDK rejects a direct `collect` assignment before `assignments.estimateCost` or `assignments.create` makes a request, with `ValidationError.errors.code` set to `digital_certificate_requires_virtual_method`. For templates, the API derives the assignment method from its placed fields: certificate signers are accepted when no field belongs to a signer role and rejected for a `collect` template. The app reads those field placements and refuses the collect combination before the estimate. A CNPJ has 14 characters and may contain letters; the app sends it upper-cased without punctuation. Biometric verification (`IdDocumentFaceMatchBasic`) also accepts either notification channel, requires a checksum-valid CPF (CNPJ is rejected), and runs entirely in Assinafy with the signer’s consent. The app stores only the verification status, never photos, evidence or the government ID. An `InReview` result is approved or declined in Assinafy; `pending_identity_review` remains open and polled until that decision allows certification. Exactly one notification channel is sent per signer. The app assigns contiguous steps starting at 1 whenever a certificate signer is present, or when the member selects sequential signing. PDF and template estimates include the same `step` values as the subsequent send; the SDK preserves them in the HTTP payload.
 
 Biometric PDF send (the same signer options apply to template roles):
 
@@ -165,7 +165,7 @@ Biometric PDF send (the same signer options apply to template roles):
 {"method":"virtual","max_total_credits":1.35,"signers":[{"id":"signer-example","verification_method":"IdDocumentFaceMatchBasic","notification_methods":["Whatsapp"]}]}
 ```
 
-An embedded PDF estimate includes `embedded: true` on the same signers as creation so Assinafy checks the plan before confirmation. Template estimates use only the role, channel, verification method and optional step. Template creation carries the embedded flag.
+PDF, template and envelope estimates include `embedded: true` on the same signers as creation, so Assinafy checks the plan before confirmation. Template estimates also carry the role, channel, verification method and optional step.
 
 PDF estimate for an embedded signer
 
@@ -377,11 +377,11 @@ Responses:
 }
 ```
 
-### `templates.list({ page, per_page })`
+### `templates.list({ page, per_page, status })`
 
 `GET /v1/accounts/{accountId}/templates`
 
-No body. The SDK converts `per_page` to `per-page` and reads pagination headers into `meta`. The app reads at most four pages of 50 records.
+No body. The SDK converts `per_page` to `per-page` and reads pagination headers into `meta`. The app sends `status=Ready` and reads at most four pages of 50 records.
 
 Parameters:
 
@@ -424,6 +424,17 @@ Parameters:
   },
   {
     "$ref": "#/components/parameters/PerPage"
+  },
+  {
+    "name": "expand",
+    "in": "query",
+    "description": "`default_document_tags` adds them to each template; without it the list leaves them out.",
+    "schema": {
+      "type": "string",
+      "enum": [
+        "default_document_tags"
+      ]
+    }
   }
 ]
 ```
@@ -433,7 +444,7 @@ Responses:
 ```json
 {
   "200": {
-    "description": "A page of templates (default_document_tags omitted in the list)",
+    "description": "A page of templates",
     "content": {
       "application/json": {
         "schema": {
@@ -513,6 +524,9 @@ Parameters:
 [
   {
     "$ref": "#/components/parameters/AccountId"
+  },
+  {
+    "$ref": "#/components/parameters/IdempotencyKey"
   }
 ]
 ```
@@ -573,6 +587,13 @@ Responses:
       }
     }
   },
+  "404": {
+    "$ref": "#/components/responses/NotFound",
+    "description": "The workspace does not exist, or the document this `Idempotency-Key` created was deleted."
+  },
+  "409": {
+    "$ref": "#/components/responses/IdempotencyKeyInUse"
+  },
   "400": {
     "$ref": "#/components/responses/ValidationError"
   },
@@ -580,11 +601,36 @@ Responses:
     "$ref": "#/components/responses/Forbidden",
     "description": "`team_id` names a team and the plan does not include Teams (`PlanRestricted`); or a role (a `read_only` member), a deactivated membership or an OAuth scope refuses it."
   },
+  "415": {
+    "description": "The file's content is not a PDF, DOC, DOCX or ODT.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 415
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Unsupported file content: text/plain"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      }
+    }
+  },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
-  },
-  "404": {
-    "$ref": "#/components/responses/WorkspaceNotFound"
   },
   "500": {
     "$ref": "#/components/responses/ServerError"
@@ -838,8 +884,9 @@ Responses:
               "properties": {
                 "data": {
                   "type": "array",
-                  "items": [],
-                  "example": []
+                  "items": {},
+                  "example": [],
+                  "maxItems": 0
                 }
               },
               "type": "object"
@@ -884,7 +931,7 @@ Responses:
     }
   },
   "400": {
-    "description": "The document is certificated, or still being uploaded or processed, or `unassigned_only` is neither `true` nor `false`.",
+    "description": "The document is certificated, it is waiting for its certificate or being certificated, it is still being uploaded or processed, or `unassigned_only` is neither `true` nor `false`.",
     "content": {
       "application/json": {
         "schema": {
@@ -961,9 +1008,15 @@ Responses:
 ```json
 {
   "200": {
-    "description": "The artifact binary",
+    "description": "The artifact binary: a PDF, or a zip for `bundle`",
     "content": {
       "application/pdf": {
+        "schema": {
+          "type": "string",
+          "format": "binary"
+        }
+      },
+      "application/zip": {
         "schema": {
           "type": "string",
           "format": "binary"
@@ -1011,6 +1064,61 @@ Responses:
     "$ref": "#/components/responses/SignerStepPending",
     "description": "The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`)."
   },
+  "206": {
+    "description": "The part of the file a `Range` header asked for.",
+    "headers": {
+      "Content-Range": {
+        "description": "`bytes {from}-{to}/{size}`; `bytes */{size}` with the 416.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "content": {
+      "application/pdf": {
+        "schema": {
+          "type": "string",
+          "format": "binary"
+        }
+      },
+      "application/zip": {
+        "schema": {
+          "type": "string",
+          "format": "binary"
+        }
+      }
+    }
+  },
+  "416": {
+    "description": "The `Range` header names no part of the file.",
+    "headers": {
+      "Content-Range": {
+        "description": "`bytes {from}-{to}/{size}`; `bytes */{size}` with the 416.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "content": {
+      "application/json": {
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 416
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
   },
@@ -1032,6 +1140,9 @@ Parameters:
 [
   {
     "$ref": "#/components/parameters/AccountId"
+  },
+  {
+    "$ref": "#/components/parameters/IdempotencyKey"
   }
 ]
 ```
@@ -1050,21 +1161,33 @@ Request body:
         "properties": {
           "full_name": {
             "type": "string",
+            "maxLength": 255,
             "example": "John Dove"
           },
           "email": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "email",
-            "example": "signer1@example.invalid"
+            "maxLength": 254,
+            "example": "ana@example.invalid"
           },
           "whatsapp_phone_number": {
             "description": "E.164; normalized on save. A number written with `+` is read with the country code it names first, and as Brazilian if it isn't valid there; one without `+` is read as a Brazilian area code and number first.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
             "example": "+5548999990000"
           },
           "government_id": {
-            "description": "Signer's CPF (11 digits) or CNPJ (14 characters; may be alphanumeric). Formatting is accepted and the value is normalized on save. Required before the signer can use a verification method that identifies them by CPF.",
-            "type": "string",
+            "description": "Signer's CPF (11 digits) or CNPJ (14 characters; may be alphanumeric). Formatting is accepted and the value is normalized on save, up to 20 characters without it. Required before the signer can use a verification method that identifies them by CPF.",
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "390.533.447-05"
           }
         },
@@ -1102,17 +1225,21 @@ Responses:
       }
     }
   },
+  "403": {
+    "$ref": "#/components/responses/Forbidden"
+  },
+  "404": {
+    "$ref": "#/components/responses/NotFound",
+    "description": "The workspace does not exist, or the contact this `Idempotency-Key` created was deleted."
+  },
+  "409": {
+    "$ref": "#/components/responses/IdempotencyKeyInUse"
+  },
   "400": {
     "$ref": "#/components/responses/ValidationError"
   },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
-  },
-  "403": {
-    "$ref": "#/components/responses/Forbidden"
-  },
-  "404": {
-    "$ref": "#/components/responses/WorkspaceNotFound"
   },
   "500": {
     "$ref": "#/components/responses/ServerError"
@@ -1236,23 +1363,43 @@ Request body:
         "properties": {
           "full_name": {
             "type": "string",
+            "maxLength": 255,
             "example": "John Dove"
           },
           "email": {
             "description": "Can't be changed or cleared while the signer has verified it on an in-flight document, or on a document of an envelope while another of their documents of it is in flight (`400`).",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "email",
-            "example": "signer1@example.invalid"
+            "maxLength": 254,
+            "example": "ana@example.invalid"
           },
           "whatsapp_phone_number": {
             "description": "E.164; normalized on save, and compared after normalizing, so the same number in another format is not a change. A number written with `+` is read with the country code it names first, and as Brazilian if it isn't valid there; one without `+` is read as a Brazilian area code and number first. Can't be changed or cleared while the signer has verified it on an in-flight document, or on a document of an envelope while another of their documents of it is in flight (`400`).",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
             "example": "+5548999990000"
           },
           "government_id": {
             "description": "Signer's CPF (11 digits) or CNPJ (14 characters; may be alphanumeric). Formatting is accepted and the value is normalized on save.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "390.533.447-05"
+          },
+          "cancel_previous_links": {
+            "description": "`true`: when the request changes `email` or `whatsapp_phone_number`, the signing links already sent through that channel that open the document without a code to type (`DigitalCertificate` and `IdDocumentFaceMatchBasic` verification) stop working and are replaced, and the new address or number counts as the one invited: its user finds the request in their own list (a confirmed e-mail only), and the signed copy goes there. Nothing is sent: use the resend endpoint to deliver the new ones. A signer who has signed keeps their link; in an envelope, once they have signed all its documents. `false`, `null` or left out, those links keep working; anything else answers `400`, and so does `true` when the request clears the address or number instead of replacing it.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
           }
         },
         "type": "object"
@@ -1291,7 +1438,7 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "A field is invalid (with `errors`, e.g. `Full Name cannot be blank.`), or the change would replace an e-mail or WhatsApp number the signer has verified on an active document."
+    "description": "A field is invalid (with `errors`, e.g. `Full Name cannot be blank.`), `cancel_previous_links` is not `true`, `false` or `null`, or is `true` while the request clears the e-mail or WhatsApp number, or the change would replace an e-mail or WhatsApp number the signer has verified on an active document, or another save of the same e-mail or number is still running (`Error create or update signer. Please try again.`)."
   },
   "404": {
     "$ref": "#/components/responses/NotFound"
@@ -1333,14 +1480,20 @@ Request body:
   "content": {
     "application/json": {
       "schema": {
+        "required": [
+          "signers"
+        ],
         "properties": {
           "allow_handoff": {
-            "description": "Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.",
-            "type": "boolean",
+            "description": "Paid plans only. A verified Email or Whatsapp signer can transfer each document once, without further approval; whoever receives it can't transfer it again. The original channels apply, at the prices in effect when it is transferred.",
+            "type": [
+              "boolean",
+              "null"
+            ],
             "default": false
           },
           "approvers": {
-            "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.",
+            "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer, with its `id` in `signers`, remains required, with `collect` too.",
             "type": "array",
             "items": {
               "required": [
@@ -1362,6 +1515,20 @@ Request body:
               "type": "object"
             }
           },
+          "hide_signers": {
+            "description": "Checked as on **Create assignment**: `403` on the free plan, `400` with a `DigitalCertificate` signer or for anything but a boolean or `null`. It doesn't change the price.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "hide_signer_count": {
+            "description": "Checked as on **Create assignment**: `400` without `hide_signers: true`, or for anything but a boolean or `null`. It doesn't change the price.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "method": {
             "description": "Send the method you will create the assignment with. Defaults to `virtual`, as on Create assignment. With `collect`, a `DigitalCertificate` signer returns `400`, because certificate signing works only on `virtual` assignments.",
             "type": "string",
@@ -1372,7 +1539,7 @@ Request body:
             "example": "virtual"
           },
           "signers": {
-            "description": "Required for `virtual`; each entry may be `{}` to default to Email.",
+            "description": "Required with either method (`signer_ids` is not read here), one entry per signer to price; each entry may be `{}` to default to Email. With `approvers`, at least one entry needs its `id`.",
             "type": "array",
             "items": {
               "properties": {
@@ -1432,7 +1599,7 @@ Request body:
                   "example": false
                 },
                 "id": {
-                  "description": "Optional here. A contact listed twice, once per capacity, as **Create assignment** takes them (the contact's id written exactly as it is, each entry with its own `sign_as`), is priced once, as it is charged once. Their two entries must then give the same `verification_method` and `notification_methods`, and the same `step` and `embedded`, read as **Create assignment** reads them (`400` otherwise). With `collect`, each of their fields must then name one of their two capacities, and each capacity needs a field, as **Create assignment** requires (`400` otherwise, also for a field whose `signer_id` is neither text nor a number); no other signer's fields are checked, as before.",
+                  "description": "Optional here. A contact listed twice, once per capacity, as **Create assignment** takes them (the contact's id written exactly as it is, each entry with its own `sign_as`), is priced once, as it is charged once. Their two entries must then give the same `verification_method` and `notification_methods`, and the same `step` and `embedded`, read as **Create assignment** reads them (`400` otherwise). With `collect`, each of their fields must then name one of their two capacities, and each capacity needs a field, as **Create assignment** requires (`400` otherwise, also for a field whose `signer_id` is neither text nor a number); no other signer's fields are checked, as before. That is about capacities: every field's `display_settings`, `field_name` and `field_required` are checked, as the `400` says.",
                   "type": "string",
                   "example": "615605f50e968054a5b7c9b8"
                 },
@@ -1445,16 +1612,57 @@ Request body:
                       "Email",
                       "Whatsapp"
                     ]
-                  }
+                  },
+                  "maxItems": 1
                 }
               },
               "type": "object"
-            }
+            },
+            "minItems": 1
           },
           "entries": {
-            "description": "Required for `collect`.",
+            "description": "The placements you will create a `collect` assignment with, as **Create assignment** takes them. Needed here only when a contact is listed twice, once per capacity (see `signers[].id`); otherwise optional: they don't change the price, and only what `400` names is checked.",
             "type": "array",
             "items": {
+              "properties": {
+                "page_id": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "properties": {
+                      "signer_id": {
+                        "type": "string"
+                      },
+                      "field_id": {
+                        "type": "string"
+                      },
+                      "display_settings": {
+                        "$ref": "#/components/schemas/DisplaySettings"
+                      },
+                      "field_name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 255
+                      },
+                      "field_required": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "sign_as": {
+                        "description": "The capacity this field is for, when its signer is listed twice.",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              },
               "type": "object"
             }
           }
@@ -1495,10 +1703,10 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "The body cannot make an assignment: the same checks of signers, methods and steps as creating it (and, for a contact listed twice, once per capacity, of their fields with `collect`), with `collect` each field's `display_settings` text as creating it checks it (`Give display_settings as an object.`), and the document must be able to take one (e.g. `At least one signer is required.`)."
+    "description": "The body cannot make an assignment: the same checks of signers and methods as creating it, though not that the steps run from 1 with no gaps (and, for a contact listed twice, once per capacity, of their fields with `collect`), with `collect` each field's `display_settings` text as creating it checks it (`Give display_settings as an object.`), its box and font size, and its `field_name` and `field_required`, and the document must be able to take one (e.g. `At least one signer is required.`)."
   },
   "403": {
-    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.",
+    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, `approvers` or `allow_handoff` (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.",
     "content": {
       "application/json": {
         "schema": {
@@ -1536,7 +1744,7 @@ Responses:
     }
   },
   "404": {
-    "description": "The document is not in the workspace.",
+    "description": "The document is not found: not in the workspace, or of a team the member does not see.",
     "content": {
       "application/json": {
         "schema": {
@@ -1588,7 +1796,7 @@ Parameters:
   {
     "name": "Idempotency-Key",
     "in": "header",
-    "description": "Any text, case-sensitive and new for each assignment you mean to create (a UUID, say). Retrying with the same key after a lost response answers the assignment the first request created, as it stands now, and sends and charges nothing, whatever the body says. An `account_id` in the body, if you send one, must be the document's workspace: another one answers `404`, with or without a key (an OAuth token uses its own workspace and ignores it). A key belongs to its document and doesn't expire; another key is a second assignment, refused as without one. An OAuth token without `documents:read` can't read the assignment back: its key is ignored. `409` with code `IdempotencyKeyInUse` if the first request is still running after 5 seconds: try again. An empty value counts as no key.",
+    "description": "Any text, case-sensitive and new for each assignment you mean to create (a UUID, say). Retrying with the same key after a lost response answers the assignment the first request created, as it stands now, and sends and charges nothing, whatever the body says. An `account_id` in the body, if you send one, must be the document's workspace: another one answers `404`, or `403` if you aren't a member of it, with or without a key (an OAuth token uses its own workspace and ignores it). A key belongs to its document and doesn't expire; another key is a second assignment, refused as without one. An OAuth token without `documents:read` can't read the assignment back: its key is ignored. `409` with code `IdempotencyKeyInUse` if the first request is still running after 5 seconds: try again. An empty value counts as no key.",
     "required": false,
     "schema": {
       "type": "string",
@@ -1608,12 +1816,15 @@ Request body:
       "schema": {
         "properties": {
           "allow_handoff": {
-            "description": "Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.",
-            "type": "boolean",
+            "description": "Paid plans only. A verified Email or Whatsapp signer can transfer each document once, without further approval; whoever receives it can't transfer it again. The original channels apply, at the prices in effect when it is transferred.",
+            "type": [
+              "boolean",
+              "null"
+            ],
             "default": false
           },
           "approvers": {
-            "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.",
+            "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer, with its `id` in `signers`, remains required, with `collect` too.",
             "type": "array",
             "items": {
               "required": [
@@ -1645,7 +1856,7 @@ Request body:
             "example": "virtual"
           },
           "signers": {
-            "description": "Required for `virtual`, with at least one signer. For `collect` it may be left out: the signers are the ones on the placed fields, and one listed here, to set its methods, step, capacity or `embedded`, must own a field (`400` otherwise).",
+            "description": "Required for `virtual`, with at least one signer. For `collect` it may be left out: the signers are the ones on the placed fields, and one listed here, to set its methods, step, capacity or `embedded`, must own a field (`400` otherwise). `signer_ids` may stand in for it with `virtual`.",
             "type": "array",
             "items": {
               "required": [
@@ -1658,7 +1869,7 @@ Request body:
                   "example": "615605f50e968054a5b7c9b8"
                 },
                 "verification_method": {
-                  "description": "How the signer's identity is verified before signing. `Email` (default) sends a one-time code to the signer's email; `Whatsapp` sends the code over WhatsApp — the verification itself is not billed, but it requires the WhatsApp notification channel, so the signer costs 0.45 credits (available only on paid subscriptions); `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate (A1/A3) — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id`, must be alone in its signing step, needs `method: virtual` (a `collect` assignment with a `DigitalCertificate` signer returns `400`), and is charged 0.45 credits per signer. A CPF requires that person's certificate (an e-CPF, or an e-CNPJ naming them as legal representative); a CNPJ requires an e-CNPJ for that company, from any of its representatives. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Omit to default to `Email`.",
+                  "description": "How the signer's identity is verified before signing. `Email` (default) sends a one-time code to the signer's email; `Whatsapp` sends the code over WhatsApp — the verification itself is not billed, but it requires the WhatsApp notification channel, so the signer costs 0.45 credits (available only on paid subscriptions); `DigitalCertificate` has the signer sign with their own ICP-Brasil certificate (A1/A3) — it requires the Digital Certificate feature, the signer must have a CPF or CNPJ in `government_id`, must be alone in its signing step, needs `method: virtual` (a `collect` assignment with a `DigitalCertificate` signer returns `400`), and is charged 0.45 credits per signer. A CPF requires that person's certificate (an e-CPF, or an e-CNPJ naming them as legal representative); a CNPJ requires an e-CNPJ for that company, from any of its representatives. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires the ID Document + Face Match feature, the signer must have a valid CPF in `government_id`, and is charged a per-signer fee. Left out, it is inferred from `notification_methods`, or `Email` when neither is sent.",
                   "type": "string",
                   "enum": [
                     "Email",
@@ -1731,8 +1942,18 @@ Request body:
               "type": "object"
             }
           },
+          "signer_ids": {
+            "description": "For `virtual`, the contacts' ids alone, when `signers` is left out or empty: each is invited and verified by e-mail, all at the same step. `signerIds` is read the same way.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "615605f50e968054a5b7c9b8"
+            ]
+          },
           "entries": {
-            "description": "Required for `collect`: field placements per page, at least one field in all (`400` otherwise). In `collect`, every signer listed in `signers` must appear once (a contact listed twice, once per capacity, as `signers[].id` says) and own at least one field here; otherwise `400`.",
+            "description": "Required for `collect`: field placements per page, at least one field in all (`400` otherwise). In `collect`, every signer listed in `signers` must appear once (a contact listed twice, once per capacity, as `signers[].id` says) and own at least one field here; otherwise `400`. `pageId`, `signerId`, `fieldId` and `displaySettings` are read the same way.",
             "type": "array",
             "items": {
               "required": [
@@ -1760,6 +1981,23 @@ Request body:
                       },
                       "display_settings": {
                         "$ref": "#/components/schemas/DisplaySettings"
+                      },
+                      "field_name": {
+                        "description": "The field's name on this document, shown to the signer in place of its definition's, which stays as it is. Its definition's when left out, `null` or blank. Not text, longer than 255 characters (an emoji counts as about 13) or with HTML, `400`. Not used for a `signature`, `initial` or `signatureDate` field.",
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 255,
+                        "example": "Cargo na empresa"
+                      },
+                      "field_required": {
+                        "description": "Whether this document needs the field's value, in place of its definition's `is_required`, which stays as it is: `false`, the signer may leave it empty; `true`, they must fill it. Its definition's when left out or `null`; anything else, `400`. Not used for a `signature`, `initial` or `signatureDate` field, always required.",
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "example": false
                       },
                       "sign_as": {
                         "description": "For a contact listed in `signers` twice, once per capacity, the capacity this field is for: required on each of their fields, one of the two `sign_as` they are listed with, and each of those capacities needs at least one field (`400` otherwise). Ignored for any other signer.",
@@ -1853,6 +2091,22 @@ Request body:
             ],
             "example": false
           },
+          "hide_signers": {
+            "description": "Paid plans only (`403`, `PlanRestricted`). `true`: the signers are hidden from each other. In the answers a signer's code reads, and in the messages they get, no other signer, approver or copy receiver is named; the number of signers stays, unless `hide_signer_count`. Who sent the document is still named, also when they sign it. Each signer's certified copy shows their own fields, their own signature and their own events, and how many others signed (unless `hide_signer_count`). You, the approvers and the copy receivers get the whole document, and the people who follow it are told who declined, also a signer who is one of them: each message and link gives what its role gets. Not with a `DigitalCertificate` signer (`400`), whose signature stays in the one file every signer adds theirs to. The document's own text is not changed: a name written in it is read by all. The assignment then answers `hide_signers: true`; without it, the key is left out. `false`, `null` or left out, as before; anything else answers `400`. Set on creation only.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "hide_signer_count": {
+            "description": "Only with `hide_signers: true` (`400` otherwise). `true`: the signers are not told how many they are either. Each signer's certified copy leaves out the number of parties, a signer's code reads a `summary` that counts only them and a `step` of 1, and the public **Verify a signed document** answers `signer_count` and `completed_count` `null`, for everyone. You still read the number in the document. The assignment then answers `hide_signer_count: true`; without it, the key is left out. `false`, `null` or left out: the number is given. Set on creation only.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "max_total_credits": {
             "description": "Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.",
             "type": [
@@ -1927,7 +2181,7 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, `require_signature_image` is not `true`, `false` or `null`, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`)."
+    "description": "The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`) or is over 65,535 bytes as stored, a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`) or gives its box or font size as neither a number nor text starting with one (`Give left of display_settings as a number.`), a `field_name` or `field_required` can't be kept, `require_scroll_to_end` is not a JSON boolean, `require_signature_image` is not `true`, `false` or `null`, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`)."
   },
   "409": {
     "description": "The request costs more than `max_total_credits` (`CreditCeilingExceeded`), or another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`).",
@@ -1947,7 +2201,7 @@ Responses:
     }
   },
   "429": {
-    "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is kept or charged.",
+    "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit (`FreePlanEmailLimitExceeded`): send to fewer signers at a time, or offer the upgrade. Nothing is kept or charged.",
     "content": {
       "application/json": {
         "schema": {
@@ -1969,7 +2223,8 @@ Responses:
                 "code": {
                   "type": "string",
                   "enum": [
-                    "FreePlanEmailLimit"
+                    "FreePlanEmailLimit",
+                    "FreePlanEmailLimitExceeded"
                   ]
                 }
               },
@@ -1987,7 +2242,7 @@ Responses:
     }
   },
   "403": {
-    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or a role.",
+    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, automatic reminders, `approvers` or `allow_handoff` (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or a role.",
     "content": {
       "application/json": {
         "schema": {
@@ -2025,7 +2280,7 @@ Responses:
     }
   },
   "404": {
-    "description": "The document is not in the workspace.",
+    "description": "The document is not found: not in the workspace, or of a team the member does not see.",
     "content": {
       "application/json": {
         "schema": {
@@ -2098,7 +2353,7 @@ Responses:
 
 `POST /v1/accounts/{accountId}/templates/{templateId}/documents/estimate-cost`
 
-Returns an unwrapped cost estimate. Signers carry `role_id`, verification/notification methods and optional contiguous `step` values starting at 1, without contact data. Steps match the send payload whenever sequential signing is selected or any signer uses a digital certificate. No document is created. The app refuses a certificate signer before this call when the template has a field assigned to any signer role.
+Returns an unwrapped cost estimate. Signers carry `role_id`, verification/notification methods, `embedded: true` for opted-in signers and optional contiguous `step` values starting at 1, without contact data. Steps match the send payload whenever sequential signing is selected or any signer uses a digital certificate. No document is created. The app refuses a certificate signer before this call when the template has a field assigned to any signer role.
 
 Parameters:
 
@@ -2139,8 +2394,38 @@ Request body:
             ],
             "example": false
           },
+          "tags": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "team_id": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hide_signers": {
+            "description": "As on creation, with its same refusals; it changes no cost.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "hide_signer_count": {
+            "description": "Only with `hide_signers: true` (`400` otherwise): the signers are not told how many they are, as in **Create assignment**.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "signers": {
-            "description": "One entry per template role (editor roles are ignored for cost calculation).",
+            "description": "At least one entry per signing role; a CopyReceiver role may be left out, and editor roles are ignored for cost calculation. An entry's `email`, `name` and `whatsapp_phone_number` are accepted as on creation; they change no cost and are not checked here.",
             "type": "array",
             "items": {
               "required": [
@@ -2152,8 +2437,17 @@ Request body:
                   "type": "string",
                   "example": "fa8c14f32d732271e071998246e"
                 },
+                "email": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "whatsapp_phone_number": {
+                  "type": "string"
+                },
                 "verification_method": {
-                  "description": "Verification method. If provided without notification_methods, the notification method is inferred. Defaults to Email. Verification is never billed on its own — the cost comes from the notification it is paired with, so `Whatsapp` verification requires the WhatsApp notification and costs 0.45 credits per signer. `DigitalCertificate` adds the per-signer signature cost (0.45 credits) on top of the notification cost, and returns `400` when the template has placed signer fields. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires its account feature, requires the signer to have a valid CPF in `government_id`, and is charged a per-signer fee.",
+                  "description": "Verification method. If provided without notification_methods, the notification method is inferred. Defaults to Email. `Email` and `Whatsapp` verification are never billed on their own — the cost comes from the notification they are paired with, so `Whatsapp` verification requires the WhatsApp notification and costs 0.45 credits per signer. `DigitalCertificate` adds the per-signer signature cost (0.45 credits) on top of the notification cost, and returns `400` when the template has placed signer fields. `IdDocumentFaceMatchBasic` verifies the signer from a photo of their government ID, a photo of them holding it and a liveness check — it requires its account feature, requires the signer to have a valid CPF in `government_id`, and is charged a per-signer fee.",
                   "type": "string",
                   "enum": [
                     "Email",
@@ -2167,8 +2461,13 @@ Request body:
                   "description": "Notification method for this signer — exactly one, and it must be compatible with `verification_method`. If provided without verification_method, the verification method is inferred. Defaults to Email.",
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "Email",
+                      "Whatsapp"
+                    ]
                   },
+                  "maxItems": 1,
                   "example": [
                     "Whatsapp"
                   ]
@@ -2205,10 +2504,81 @@ Request body:
                     "Employee",
                     null
                   ]
+                },
+                "step": {
+                  "description": "The signing order, as on creation: a `DigitalCertificate` signer must be alone in its step (`400` otherwise). It doesn't change the price.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 1
+                },
+                "embedded": {
+                  "description": "As on creation: refused without the Embed plan feature (`403 PlanRestricted`). It doesn't change the price.",
+                  "type": "boolean",
+                  "example": false
                 }
               },
               "type": "object"
             }
+          },
+          "name": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "editor_fields": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": "array",
+            "items": {
+              "properties": {
+                "field_id": {
+                  "type": "string"
+                },
+                "value": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "expires_at": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_total_credits": {
+            "description": "Accepted as on creation; it changes no cost and is not checked here.",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -2246,7 +2616,7 @@ Responses:
     }
   },
   "400": {
-    "description": "The roles, signers or methods sent cannot make a document (the same rules as creating it), such as a `Signer` role's `sign_as` that isn't one of the codes (`sign_as must be one of: …`); a copy receiver's `sign_as` is ignored.",
+    "description": "The roles, signers or methods sent cannot make a document (the same rules as creating it, but for the order of the steps, which only creating checks), such as a `Signer` role's `sign_as` that isn't one of the codes (`sign_as must be one of: …`); a copy receiver's `sign_as` is ignored.",
     "content": {
       "application/json": {
         "schema": {
@@ -2274,7 +2644,7 @@ Responses:
     }
   },
   "403": {
-    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.",
+    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or embedded signing (`PlanRestricted`), or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or a role.",
     "content": {
       "application/json": {
         "schema": {
@@ -2373,7 +2743,7 @@ Parameters:
   {
     "name": "Idempotency-Key",
     "in": "header",
-    "description": "Any text, case-sensitive and new for each document you mean to create (a UUID, say). Retrying with the same key after a lost response answers the document the first request created, as the first response would, and creates and charges nothing, whatever the body says. A key belongs to its template and doesn't expire, so a `failed` document keeps answering it. `404` if that document was deleted; `409` with code `IdempotencyKeyInUse` if the first request is still running: try again. A request refused before its job is queued leaves its key free.",
+    "description": "Any text, case-sensitive and new for each document you mean to create (a UUID, say). Retrying with the same key after a lost response answers the document the first request created, as it stands now but with `assignment: null` as in the first response, and creates and charges nothing, whatever the body says. A key belongs to its template and doesn't expire, so a `failed` document keeps answering it. `404` if that document was deleted; `409` with code `IdempotencyKeyInUse` if the first request is still running: try again. A request refused before its job is queued leaves its key free.",
     "required": false,
     "schema": {
       "type": "string",
@@ -2396,7 +2766,7 @@ Request body:
         ],
         "properties": {
           "signers": {
-            "description": "One entry per template role.",
+            "description": "At least one entry per `Signer` role, plus one for each `CopyReceiver` role in use.",
             "type": "array",
             "items": {
               "required": [
@@ -2416,15 +2786,15 @@ Request body:
                 "email": {
                   "description": "Used when `id` is not sent: the account's signer with this email is reused, or a new one is created with `name`. A signer whose address was recorded as typed by them while confirming their data is not reused.",
                   "type": "string",
-                  "example": "signer20@example.invalid"
+                  "example": "signer@example.com"
                 },
                 "name": {
-                  "description": "Full name for a signer created from `email`.",
+                  "description": "Full name, required when `id` is not sent. A signer created from `email` takes it; one reused keeps its own.",
                   "type": "string",
                   "example": "Maria Silva"
                 },
                 "whatsapp_phone_number": {
-                  "description": "WhatsApp number for a signer created from `email`. A signer reused from `email` keeps its own number, not this one: one without a number, on WhatsApp, answers `400` (`WhatsApp phone number is required for WhatsApp notification.`).",
+                  "description": "WhatsApp number for a signer created from `email`. Required with `email` for a signer on WhatsApp, one reused included (`400` otherwise). A signer reused from `email` keeps its own number, not this one: one without a number, on WhatsApp, answers `400` (`WhatsApp phone number is required for WhatsApp notification.`).",
                   "type": "string",
                   "example": "+5548999999999"
                 },
@@ -2443,8 +2813,13 @@ Request body:
                   "description": "Notification method codes for this signer. If provided without verification_method, the verification method is inferred. Defaults to Email. Only one method allowed per signer.",
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "Email",
+                      "Whatsapp"
+                    ]
                   },
+                  "maxItems": 1,
                   "example": [
                     "Email"
                   ]
@@ -2457,6 +2832,7 @@ Request body:
                 "step": {
                   "description": "Positive integer that controls signing order. Signers sharing the same step sign in parallel; a step activates only after every signer in the previous step has signed. If supplied for any role it must be supplied for all, forming a contiguous sequence starting at 1. Copy receivers ignore this field.",
                   "type": "integer",
+                  "minimum": 1,
                   "example": 1
                 },
                 "sign_as": {
@@ -2498,7 +2874,7 @@ Request body:
             }
           },
           "editor_fields": {
-            "description": "Values for the fields placed on the template's `Editor` role, baked into the generated document. The `Editor` role takes no `signers` entry: it is filled only through this list. Every field placed on it needs an entry with a non-empty `value` (`400` otherwise); when it has no fields, send nothing. A CPF field's value written in digits must be a valid CPF (`400` naming the field); other text is stamped as given. In `signers`, every `Signer` role needs an entry (`400` otherwise), and a `CopyReceiver` role takes an entry only for someone who should receive the certified document; a copy receiver's `verification_method`, `notification_methods`, `step` and `sign_as` are ignored.",
+            "description": "Values for the fields placed on the template's `Editor` role, baked into the generated document. The `Editor` role takes no `signers` entry: it is filled only through this list. Every field placed on it needs an entry with a non-empty `value` (`400` otherwise); when it has no fields, send nothing. A CPF field's value written in digits must be a valid CPF (`400` naming the field); other text is stamped as given. So is a date field's, unless it names a day that doesn't exist, such as 31 February (`400` naming the field). A date field's `2027-02-28` is printed as `28/02/2027`. In `signers`, every `Signer` role needs an entry (`400` otherwise), and a `CopyReceiver` role takes an entry only for someone who should receive the certified document; a copy receiver's `verification_method`, `notification_methods`, `step` and `sign_as` are ignored.",
             "type": "array",
             "items": {
               "required": [
@@ -2512,9 +2888,23 @@ Request body:
                   "example": "fa8c14f3af99d2846d1789de4ba"
                 },
                 "value": {
-                  "description": "The value to assign to the field.",
-                  "type": "string",
-                  "example": "Field value"
+                  "description": "The value to assign to the field: text, a number or `true`. A list or an object answers `400`.",
+                  "example": "Field value",
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  ]
                 }
               },
               "type": "object"
@@ -2522,12 +2912,19 @@ Request body:
           },
           "name": {
             "description": "Title for the document. Defaults to the template name.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
             "example": "sample-contract-one-page.pdf"
           },
           "message": {
             "description": "Optional message sent to signers.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "Message to the signers"
           },
           "expires_at": {
@@ -2567,9 +2964,29 @@ Request body:
             ],
             "example": false
           },
+          "hide_signers": {
+            "description": "Paid plans only (`403`, `PlanRestricted`). `true`: the signers are hidden from each other, as in **Create assignment**; the assignment is made with it. Not with a `DigitalCertificate` signer (`400`). `false`, `null` or left out, as before; anything else answers `400`.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "hide_signer_count": {
+            "description": "Only with `hide_signers: true` (`400` otherwise): the signers are not told how many they are, as in **Create assignment**.",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
           "max_total_credits": {
-            "description": "Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.",
-            "type": "number",
+            "description": "Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
             "example": 1.5
           }
         },
@@ -2609,7 +3026,7 @@ Responses:
   },
   "400": {
     "$ref": "#/components/responses/BadRequest",
-    "description": "The roles, signers, methods or editor fields sent cannot make a document, `require_signature_image` is not `true`, `false` or `null`, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it after every other check when sent (letter case aside) on two `CopyReceiver` roles, or on two `Signer` roles unless they are its two capacities: two different `sign_as`. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`."
+    "description": "The roles, signers, steps, methods or editor fields sent cannot make a document, `require_signature_image` is not `true`, `false` or `null`, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A `Failed` template whose PDF can't be opened answers `The file could not be processed.`. A value JSON can't hold, such as broken characters from a form, answers `Invalid input.`. A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a `message` over 65,535 bytes as stored (an emoji takes about 13), a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it after every other check when sent (letter case aside) on two `CopyReceiver` roles, or on two `Signer` roles unless they are its two capacities: two different `sign_as`. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`."
   },
   "404": {
     "$ref": "#/components/responses/NotFound",
@@ -2632,8 +3049,82 @@ Responses:
       }
     }
   },
+  "429": {
+    "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit (`FreePlanEmailLimitExceeded`): send to fewer signers at a time, or offer the upgrade. Nothing is made or charged. Requests sent close together can each find room and still not all fit: the document that doesn't ends `failed`, with the reason in `error_message` of `document_processing_failed`.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 429
+                },
+                "message": {
+                  "type": "string",
+                  "example": "The free plan has reached its daily signer email limit. Try again in 3 hours."
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "FreePlanEmailLimit",
+                    "FreePlanEmailLimitExceeded"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "example": {
+          "status": 429,
+          "data": null,
+          "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+          "code": "FreePlanEmailLimit"
+        }
+      }
+    }
+  },
+  "503": {
+    "description": "On the free plan, the daily signer email limit could not be checked just now. Nothing is made or charged; try again in a moment.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 503
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Could not reserve email sending capacity. Try again in a moment."
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "example": {
+          "status": 503,
+          "data": null,
+          "message": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      }
+    }
+  },
   "403": {
-    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or Teams for a `team_id` sent (`PlanRestricted`), as for any document sent from a template filed under a team, or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.",
+    "description": "The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or Teams for a `team_id` sent (`PlanRestricted`), as for any document sent from a template filed under a team, or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or a role.",
     "content": {
       "application/json": {
         "schema": {
@@ -2857,7 +3348,7 @@ Responses:
     }
   },
   "404": {
-    "description": "The assignment or signer was not found on this document.",
+    "description": "The assignment is not on this document, or the signer is not a contact of the workspace.",
     "content": {
       "application/json": {
         "schema": {
@@ -3062,16 +3553,17 @@ Request body:
         ],
         "properties": {
           "url": {
-            "description": "URL that receives the events: `https` for a new or changed URL (a URL stored before keeps working). Its host must resolve to a public address; private, loopback, link-local and other reserved addresses are refused with `400`. Deliveries don't follow redirects: a `3xx` answer counts as a failed delivery.",
+            "description": "URL that receives the events: `https` for a new or changed URL (a URL stored before keeps working). Its host must resolve to a public address: one that resolves to a private, loopback, link-local or other reserved address is refused with `400`, and one that does not resolve gets no deliveries. Deliveries don't follow redirects: a `3xx` answer counts as a failed delivery.",
             "type": "string",
             "format": "uri",
+            "maxLength": 255,
             "example": "https://example.com/webhooks/assinafy"
           },
           "email": {
             "description": "Contact email for delivery-failure notices.",
             "type": "string",
             "format": "email",
-            "example": "signer3@example.invalid"
+            "example": "ops@example.com"
           },
           "events": {
             "description": "Event types to deliver (see `GET /v1/webhooks/event-types`).",
@@ -3087,6 +3579,7 @@ Request body:
           "name": {
             "description": "Label to tell endpoints apart.",
             "type": "string",
+            "maxLength": 255,
             "example": "ERP"
           },
           "is_active": {
@@ -3154,7 +3647,7 @@ Responses:
   },
   "403": {
     "$ref": "#/components/responses/Forbidden",
-    "description": "Not an owner, or the account already has as many endpoints as its plan allows."
+    "description": "Not an owner, or the account already has as many endpoints as its plan allows (`PlanRestricted`)."
   },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
@@ -3203,14 +3696,16 @@ Request body:
       "schema": {
         "properties": {
           "url": {
+            "description": "`https` for a changed URL.",
             "type": "string",
             "format": "uri",
+            "maxLength": 255,
             "example": "https://example.com/webhooks/assinafy"
           },
           "email": {
             "type": "string",
             "format": "email",
-            "example": "signer3@example.invalid"
+            "example": "ops@example.com"
           },
           "events": {
             "type": "array",
@@ -3223,6 +3718,7 @@ Request body:
           },
           "name": {
             "type": "string",
+            "maxLength": 255,
             "example": "ERP"
           },
           "is_active": {
@@ -3286,14 +3782,15 @@ Responses:
   "400": {
     "$ref": "#/components/responses/ValidationError"
   },
+  "403": {
+    "$ref": "#/components/responses/Forbidden",
+    "description": "Not an owner, or an OAuth application's token without the scope."
+  },
   "404": {
     "$ref": "#/components/responses/NotFound"
   },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
-  },
-  "403": {
-    "$ref": "#/components/responses/Forbidden"
   },
   "500": {
     "$ref": "#/components/responses/ServerError"
@@ -3344,8 +3841,9 @@ Responses:
               "properties": {
                 "data": {
                   "type": "array",
-                  "items": [],
-                  "example": []
+                  "items": {},
+                  "example": [],
+                  "maxItems": 0
                 }
               },
               "type": "object"
@@ -3355,14 +3853,15 @@ Responses:
       }
     }
   },
+  "403": {
+    "$ref": "#/components/responses/Forbidden",
+    "description": "Not an owner, or an OAuth application's token without the scope."
+  },
   "404": {
     "$ref": "#/components/responses/NotFound"
   },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
-  },
-  "403": {
-    "$ref": "#/components/responses/Forbidden"
   },
   "500": {
     "$ref": "#/components/responses/ServerError"
@@ -3415,7 +3914,7 @@ Responses:
                 "data": {
                   "description": "Always empty.",
                   "type": "array",
-                  "items": [],
+                  "items": {},
                   "maxItems": 0
                 }
               },
@@ -3426,8 +3925,28 @@ Responses:
       }
     }
   },
+  "400": {
+    "description": "`invalid_request` — the body is plain text, a number or a boolean.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "properties": {
+            "error": {
+              "type": "string",
+              "example": "invalid_request"
+            },
+            "error_description": {
+              "type": "string",
+              "example": "Invalid input."
+            }
+          },
+          "type": "object"
+        }
+      }
+    }
+  },
   "401": {
-    "description": "`invalid_client` — the only case that is not reported as success. Every token outcome (revoked, already revoked, unknown, malformed) always returns 200; only failed client authentication returns 401.",
+    "description": "`invalid_client`. Every token outcome (revoked, already revoked, unknown, malformed) always returns 200; only failed client authentication returns 401.",
     "content": {
       "application/json": {
         "schema": {
@@ -3518,7 +4037,7 @@ Responses:
               "example": "documents:read"
             },
             "id_token": {
-              "description": "A signed OIDC id_token (RS256). Present only when the openid scope was granted.",
+              "description": "A signed OIDC id_token (RS256). Present only on the `authorization_code` grant, when the openid scope was granted.",
               "type": [
                 "string",
                 "null"
@@ -3576,7 +4095,26 @@ Responses:
     }
   },
   "429": {
-    "description": "Rate limit exceeded; wait the `Retry-After` seconds. Limited per caller IP."
+    "description": "Rate limit exceeded; wait the `Retry-After` seconds. Limited per caller IP.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 429
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
   },
   "500": {
     "$ref": "#/components/responses/ServerError"
@@ -3773,7 +4311,7 @@ Responses:
     "$ref": "#/components/responses/ContractChanged"
   },
   "404": {
-    "description": "The document is not in the workspace, the `parent_document_id` names a document outside it, or `parent_document_id: null` is sent for a document that is not an amendment.",
+    "description": "The document is not in the workspace, the `parent_document_id` names a document outside it or of a team the member does not see, or `parent_document_id: null` is sent for a document that is not an amendment.",
     "content": {
       "application/json": {
         "schema": {
@@ -3845,7 +4383,7 @@ Request body:
       "schema": {
         "properties": {
           "end_date": {
-            "description": "The new end date, after the current one. Absent, empty or `null`: the current end date plus the renewal term, stepped until it is in the future; `term` is then required.",
+            "description": "The new end date, after the current one. Absent, empty or `null`: the current end date plus the renewal term, stepped until it is today or later; `term` is then required.",
             "type": [
               "string",
               "null"
@@ -3853,11 +4391,13 @@ Request body:
             "format": "date"
           },
           "value": {
-            "description": "The new value; unchanged when not sent, cleared by `null`.",
+            "description": "The new value, two decimal places at most; unchanged when not sent, cleared by `null`.",
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "maximum": 9999999999999.99,
+            "minimum": 0
           },
           "term": {
             "description": "The term this renewal starts from, the contract's current `term`. Required unless `end_date` is sent; for a contract in another term the renewal is refused, so a repeated request never renews twice.",
@@ -3867,7 +4407,10 @@ Request body:
           },
           "updated_at": {
             "description": "Optional precondition: the contract's `updated_at` as read. Changed since: `409`, nothing renewed.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "example": "2026-10-23T12:00:00Z"
           }
@@ -3986,7 +4529,10 @@ Request body:
           },
           "updated_at": {
             "description": "Optional precondition: the contract's `updated_at` as read. Changed since: `409`, nothing terminated.",
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "example": "2026-10-23T12:00:00Z"
           }
@@ -4122,7 +4668,7 @@ Responses:
     }
   },
   "400": {
-    "description": "Refused on the same fields as creation, in `errors`, and with `message` alone for a method the platform does not know or a pairing it refuses. What creation checks while it creates each document (a signer's missing contact, a page or field not found, the balance) is not checked here: `has_sufficient_resources` says what the balance allows.",
+    "description": "Refused on the same fields as creation, in `errors`, and with `message` alone for a method the platform does not know or a pairing it refuses. What creation checks while it creates each document (a signer's missing contact, a page or field not found, a deadline or copy receiver it refuses, the balance) is not checked here: `has_sufficient_resources` says what the balance allows.",
     "content": {
       "application/json": {
         "schema": {
@@ -4231,7 +4777,7 @@ Responses:
     }
   },
   "400": {
-    "description": "Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `require_signature_image` (other than `true`, `false` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.",
+    "description": "Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text) or a `message` over 65,535 bytes as stored; `reminder` (other than `daily`, `weekly` or `null`); `require_signature_image` (other than `true`, `false` or `null`); `hide_signers` (the same, or with a digital-certificate signer); `hide_signer_count` (the same, or without `hide_signers`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object), or its box or font size (neither a number nor text starting with one); `documents[i].entries[j].fields[k]` (a `field_name` or `field_required` it can't keep, named in the `message`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.",
     "content": {
       "application/json": {
         "schema": {
@@ -4279,7 +4825,7 @@ Responses:
     }
   },
   "429": {
-    "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is created or charged.",
+    "description": "On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit (`FreePlanEmailLimitExceeded`): send to fewer signers at a time, or offer the upgrade. Nothing is created or charged.",
     "content": {
       "application/json": {
         "schema": {
@@ -4297,7 +4843,8 @@ Responses:
                 "code": {
                   "type": "string",
                   "enum": [
-                    "FreePlanEmailLimit"
+                    "FreePlanEmailLimit",
+                    "FreePlanEmailLimitExceeded"
                   ]
                 }
               },
@@ -4485,13 +5032,77 @@ Responses:
     "$ref": "#/components/responses/Forbidden"
   },
   "404": {
-    "description": "The document, assignment or signer was not found."
+    "description": "The document, assignment or signer was not found.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 404
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
   },
   "409": {
-    "description": "The signer can not sign right now (`already_signed`, `document_not_ready`, `document_unavailable`), or the workspace has no embed origin (`embed_origins_missing`)."
+    "description": "The signer can not sign right now (`already_signed`, `document_not_ready`, `document_unavailable`), or the workspace has no embed origin (`embed_origins_missing`).",
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "already_signed",
+                    "document_not_ready",
+                    "document_unavailable",
+                    "embed_origins_missing"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      }
+    }
   },
   "429": {
-    "description": "More than 30 sessions for this signer in the last hour."
+    "description": "More than 30 sessions for this signer in the last hour.",
+    "content": {
+      "application/json": {
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            {
+              "properties": {
+                "status": {
+                  "type": "integer",
+                  "example": 429
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
   },
   "401": {
     "$ref": "#/components/responses/Unauthorized"
@@ -4764,7 +5375,7 @@ Responses:
       "id": "615606ef81d199996981dbce",
       "document_id": "615213edf8a58f132e1b2384",
       "created_at": "2021-09-30T18:50:23Z",
-      "sender_email": "signer4@example.invalid",
+      "sender_email": "sender@example.com",
       "method": "collect",
       "expires_at": null,
       "message": null,
@@ -4772,7 +5383,7 @@ Responses:
         {
           "id": "61521202f665dffcef5f6b24",
           "full_name": "Kennith Kuphal",
-          "email": "signer5@example.invalid",
+          "email": "ana@example.invalid",
           "whatsapp_phone_number": null,
           "government_id": null,
           "has_accepted_terms": false,
@@ -4798,7 +5409,7 @@ Responses:
         {
           "id": "615212039529a822e24b6913",
           "full_name": "Sonny Bayer",
-          "email": "signer6@example.invalid",
+          "email": "bia@example.invalid",
           "whatsapp_phone_number": "+5548999990001",
           "government_id": null,
           "has_accepted_terms": false,
@@ -4827,7 +5438,7 @@ Responses:
           "signer": {
             "id": "61521202f665dffcef5f6b24",
             "full_name": "Kennith Kuphal",
-            "email": "signer5@example.invalid",
+            "email": "ana@example.invalid",
             "whatsapp_phone_number": null,
             "government_id": null,
             "has_accepted_terms": false
@@ -4868,7 +5479,7 @@ Responses:
           "signer": {
             "id": "615212039529a822e24b6913",
             "full_name": "Sonny Bayer",
-            "email": "signer6@example.invalid",
+            "email": "bia@example.invalid",
             "whatsapp_phone_number": "+5548999990001",
             "government_id": null,
             "has_accepted_terms": false
@@ -4905,7 +5516,7 @@ Responses:
           {
             "id": "61521202f665dffcef5f6b24",
             "full_name": "Kennith Kuphal",
-            "email": "signer5@example.invalid",
+            "email": "ana@example.invalid",
             "whatsapp_phone_number": null,
             "government_id": null,
             "has_accepted_terms": false,
@@ -4914,7 +5525,7 @@ Responses:
           {
             "id": "615212039529a822e24b6913",
             "full_name": "Sonny Bayer",
-            "email": "signer6@example.invalid",
+            "email": "bia@example.invalid",
             "whatsapp_phone_number": "+5548999990001",
             "government_id": null,
             "has_accepted_terms": false,
@@ -4925,7 +5536,7 @@ Responses:
       "signing_urls": [
         {
           "signer_id": "61521202f665dffcef5f6b24",
-          "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=signer5%40example.invalid",
+          "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=tromp.deon%40kemmer.com",
           "embedded": false
         }
       ]
@@ -4947,7 +5558,7 @@ Responses:
       "id": "615605f8f0cc742d680c62c5",
       "document_id": "615213edf8a58f132e1b2384",
       "created_at": "2021-09-30T18:46:16Z",
-      "sender_email": "signer4@example.invalid",
+      "sender_email": "sender@example.com",
       "method": "virtual",
       "expires_at": null,
       "message": null,
@@ -4955,7 +5566,7 @@ Responses:
         {
           "id": "615605f50e968054a5b7c9b8",
           "full_name": "John Dove",
-          "email": "signer7@example.invalid",
+          "email": "joe@example.com",
           "whatsapp_phone_number": null,
           "government_id": null,
           "has_accepted_terms": false,
@@ -4981,7 +5592,7 @@ Responses:
         {
           "id": "615605f50e968054a5b7c9b9",
           "full_name": "Jane Doe",
-          "email": "signer8@example.invalid",
+          "email": "jane@example.com",
           "whatsapp_phone_number": "+5548999990000",
           "government_id": null,
           "has_accepted_terms": false,
@@ -5004,7 +5615,7 @@ Responses:
           "signer": {
             "id": "615605f50e968054a5b7c9b8",
             "full_name": "John Dove",
-            "email": "signer7@example.invalid",
+            "email": "joe@example.com",
             "whatsapp_phone_number": null,
             "government_id": null,
             "has_accepted_terms": false
@@ -5031,7 +5642,7 @@ Responses:
           "signer": {
             "id": "615605f50e968054a5b7c9b9",
             "full_name": "Jane Doe",
-            "email": "signer8@example.invalid",
+            "email": "jane@example.com",
             "whatsapp_phone_number": "+5548999990000",
             "government_id": null,
             "has_accepted_terms": false
@@ -5060,7 +5671,7 @@ Responses:
           {
             "id": "615605f50e968054a5b7c9b8",
             "full_name": "John Dove",
-            "email": "signer7@example.invalid",
+            "email": "joe@example.com",
             "whatsapp_phone_number": null,
             "government_id": null,
             "has_accepted_terms": false,
@@ -5069,7 +5680,7 @@ Responses:
           {
             "id": "615605f50e968054a5b7c9b9",
             "full_name": "Jane Doe",
-            "email": "signer8@example.invalid",
+            "email": "jane@example.com",
             "whatsapp_phone_number": "+5548999990000",
             "government_id": null,
             "has_accepted_terms": false,
@@ -5080,7 +5691,7 @@ Responses:
       "signing_urls": [
         {
           "signer_id": "615605f50e968054a5b7c9b8",
-          "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=signer7%40example.invalid",
+          "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -5508,6 +6119,21 @@ Responses:
 }
 ```
 
+### `parameters/IdempotencyKey`
+
+```json
+{
+  "name": "Idempotency-Key",
+  "in": "header",
+  "description": "Any text, case-sensitive and new for each thing you mean to create (a UUID, say). Retrying with the same key after a lost response answers what the first request created, as it is now, and creates nothing, whatever the body says; `404` if that was deleted, and `409` with code `IdempotencyKeyInUse` if the first request is still running: try again. A key belongs to its user (and OAuth app), workspace and route, and lasts while they are a member of the workspace. A refused request leaves its key free, and an empty value counts as no key. So does any key sent with an OAuth token that lacks the resource's `read` scope.",
+  "required": false,
+  "schema": {
+    "type": "string",
+    "example": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}
+```
+
 ### `parameters/Page`
 
 ```json
@@ -5635,7 +6261,7 @@ Responses:
 
 ```json
 {
-  "description": "The request breaks a contract rule. `errors` has one entry per problem found: the `field` as sent (`null` when the request as a whole is refused), a stable `code` to translate, and the `message` in the platform's language; `message` at the top is the first entry's. The contract's own rules on the terms, and the external references' items, report every field that breaks one, an entry per field (its first problem); the other checks (the body, its fields, the contract's state, a renewal's or a link's conditions) stop at the first problem they find.\n\n| Code | Field | Refused when |\n|------|-------|--------------|\n| `InvalidBody` | — | The body is not a JSON object (a list, a bare value), or a `PUT` of contract terms sends no attribute. |\n| `UnknownField` | the attribute | The endpoint does not take the attribute; one entry per attribute. |\n| `NotSingleValue` | the attribute | On a `PUT` of contract terms, a list sent for a term that takes one value (every term but `metadata` and `external_references`). On a link, the same list answers the term's own code. |\n| `Required` | `parent_document_id`, `relation_type`, `external_references[i].system`, `external_references[i].id` | A first link without `parent_document_id` (a pending link that was removed meanwhile) or `relation_type`; an `external_references` item without `system` or `id` (`i` is its place in the list sent, from 0). |\n| `Invalid` | the field | The value is not of the field's type or form: `status` not one of the four; `currency` not three letters; `auto_renew` not a boolean; `owner_id` not a user id; `value` not a number; `counterparty_name` holding HTML; `metadata` not an object; `external_references` not a list, an item's `system` (`external_references[i].system`) with characters other than letters, digits, `_`, `-` and `.`, or its `id` (`external_references[i].id`) with an emoji or another 4-byte character; `parent_document_id` not text; `relation_type` not `amendment`, `renewal` or `termination`; `term` not a whole number from 1; `reason` not text. On the list: a filter sent as a list, a `status` not one of the four, `ending_within_days` not a whole number. |\n| `TooSmall`, `TooBig` | the field | `value` below 0 or above 9999999999999.99; `renewal_term_months` outside 1 to 600; `notice_period_days` (and the list's `ending_within_days`) outside 0 to 3650. |\n| `TooLong` | the field | `counterparty_name` over 255 characters, counting each emoji as stored (several characters); `counterparty_taxpayer_id` over 20; `reason` over 500; `external_references[i].system` over 64 or `external_references[i].id` over 255. |\n| `TooMany` | `external_references` | More than 20 items. |\n| `TooManyDecimals` | `value` | More than two decimal places. |\n| `InvalidDate` | `start_date`, `end_date`, `updated_at`; the list's `end_date_from`, `end_date_to` | Not a date as `YYYY-MM-DD` (an impossible one such as `2026-02-30` included); `updated_at` not a date and time as the API writes it (`2026-10-23T12:00:00Z`, or with an offset). |\n| `DateTooEarly` | `start_date`, `end_date` | Before the year 1000. |\n| `DateTooLate` | `end_date` | A renewal by the term would pass 9999-12-31. |\n| `EndBeforeStart` | `end_date` | Before `start_date`. |\n| `InvalidTaxpayerId` | `counterparty_taxpayer_id` | Not a valid CPF or CNPJ (formatted or not). |\n| `NotAMember` | `owner_id` | Not an active member of the workspace. |\n| `TooManyKeys` | `metadata` | More than 50 keys. |\n| `InvalidKey` | `metadata` | A key that is not 1 to 40 letters, digits, `_`, `-` or `.`. |\n| `InvalidValue` | `metadata` | A value that is not plain text of at most 500 characters. |\n| `NumberUnderDateKey` | `metadata` | A number under a key ending in `_at`, or `stuck_since`: those keys hold text only. |\n| `ListKeys` | `metadata` | Keys `0`, `1`, `2`…, which would read back as a list. |\n| `DuplicateReference` | `external_references` | Two items the database takes for one (accents, `ß` and `ss`); items equal case aside are merged, not refused. |\n| `StatusNotSettable` | `status` | A tracked contract sent `expired` or `terminated`, or a closed one sent `draft` or `active`: a contract is closed by terminating it and reopened by renewing it. |\n| `CannotReturnToDraft` | `status` | An `active` contract sent `draft`. |\n| `ExpiredNeedsPastEndDate` | `end_date` | New terms with status `expired` and no `end_date` before today. |\n| `TerminatedNeedsEndDate` | `end_date` | New terms with status `terminated` and no `end_date`. |\n| `UnsignableDocument` | — | New terms, or a first link, on a cancelled, declined or expired document. Terms or a link already on one stay editable. |\n| `DocumentIsAmendment` | — | Terms of its own for a document linked as an amendment: its terms are the changes it makes. |\n| `DocumentHasOwnTerms` | — | A link for a document that tracks a contract of its own: a document is a contract or an amendment, never both. |\n| `ParentHasNoTerms` | `parent_document_id` | The parent named has no contract terms, nor amends a contract that has. |\n| `ParentTerminated` | `parent_document_id` | The parent contract is terminated. |\n| `NoTermChanged` | — | An `amendment` that changes no term, also by dropping its last one. A `renewal` or `termination` may change none. |\n| `TermNotAllowed` | the term | A term the relation type cannot change: a `renewal` changes only `end_date` and `value`, a `termination` only `end_date`. |\n| `AmendmentApplied` | — | The amendment applied when its document was signed and can no longer change. |\n| `TermOrEndDateRequired` | — | A renewal sends neither `term` nor `end_date`. |\n| `TermMismatch` | `term` | Not the contract's current term: the renewal already happened. |\n| `ContractTerminated` | — | A renewal of a terminated contract. |\n| `EndDateRequired` | `end_date` | A renewal by the term, or a `renewal` link without `end_date`, of a contract without an end date. |\n| `EndDateNotAfterCurrent` | `end_date` | A renewal, or a `renewal` link, to a date not after the current end date. |\n| `AlreadyTerminated` | — | A termination of a contract already terminated. |\n\nA body that is not valid JSON is refused before it reaches these endpoints, with the platform's `400` and no `errors`. A link is also checked against what applying it today would give the parent, so a delta the contract would refuse comes back with the contract's own codes.",
+  "description": "The request breaks a contract rule. `errors` has one entry per problem found: the `field` as sent (`null` when the request as a whole is refused), a stable `code` to translate, and the `message` in the platform's language; `message` at the top is the first entry's. The contract's own rules on the terms, and the external references' items, report every field that breaks one, an entry per field (its first problem); the other checks (the body, its fields, the contract's state, a renewal's or a link's conditions) stop at the first problem they find.\n\n| Code | Field | Refused when |\n|------|-------|--------------|\n| `InvalidBody` | — | The body is not a JSON object (a list, a bare value), or a `PUT` of contract terms sends no attribute. |\n| `UnknownField` | the attribute | The endpoint does not take the attribute; one entry per attribute. |\n| `NotSingleValue` | the attribute | On a `PUT` of contract terms, a list sent for a term that takes one value (every term but `metadata` and `external_references`). On a link, an empty list answers it too, except a renewal's `end_date` (`InvalidDate`); any other list answers the term's own code. |\n| `Required` | `parent_document_id`, `relation_type`, `external_references[i].system`, `external_references[i].id` | A first link without `parent_document_id` (a pending link that was removed meanwhile) or `relation_type`; an `external_references` item without `system` or `id` (`i` is its place in the list sent, from 0). |\n| `Invalid` | the field | The value is not of the field's type or form: `status` not one of the four; `currency` not three letters; `auto_renew` not a boolean; `owner_id` not a user id; `value` not a number; `counterparty_name` holding HTML; `metadata` not an object; `external_references` not a list, an item's `system` (`external_references[i].system`) with characters other than letters, digits, `_`, `-` and `.`, or its `id` (`external_references[i].id`) with an emoji or another 4-byte character; `parent_document_id` not text; `relation_type` not `amendment`, `renewal` or `termination`; `term` not a whole number from 1; `reason` not text. On the list: a filter sent as a list, a `status` not one of the four, `ending_within_days` not a whole number. |\n| `TooSmall`, `TooBig` | the field | `value` below 0 or above 9999999999999.99; `renewal_term_months` outside 1 to 600; `notice_period_days` (and the list's `ending_within_days`) outside 0 to 3650. |\n| `TooLong` | the field | `counterparty_name` over 255 characters, counting each emoji as stored (several characters); `counterparty_taxpayer_id` over 20; `reason` over 500; `external_references[i].system` over 64 or `external_references[i].id` over 255. |\n| `TooMany` | `external_references` | More than 20 items. |\n| `TooManyDecimals` | `value` | More than two decimal places. |\n| `InvalidDate` | `start_date`, `end_date`, `updated_at`; the list's `end_date_from`, `end_date_to` | Not a date as `YYYY-MM-DD` (an impossible one such as `2026-02-30` included); `updated_at` not a date and time as the API writes it (`2026-10-23T12:00:00Z`, or with an offset). |\n| `DateTooEarly` | `start_date`, `end_date` | Before the year 1000. |\n| `DateTooLate` | `end_date` | A renewal by the term would pass 9999-12-31. |\n| `EndBeforeStart` | `end_date` | Before `start_date`. |\n| `InvalidTaxpayerId` | `counterparty_taxpayer_id` | Not a valid CPF or CNPJ (formatted or not). |\n| `NotAMember` | `owner_id` | Not an active member of the workspace. |\n| `TooManyKeys` | `metadata` | More than 50 keys. |\n| `InvalidKey` | `metadata` | A key that is not 1 to 40 letters, digits, `_`, `-` or `.`. |\n| `InvalidValue` | `metadata` | A value that is not plain text of at most 500 characters. |\n| `NumberUnderDateKey` | `metadata` | A number under a key ending in `_at`, or `stuck_since`: those keys hold text only. |\n| `ListKeys` | `metadata` | Keys `0`, `1`, `2`…, which would read back as a list. |\n| `DuplicateReference` | `external_references` | Two items the database takes for one (accents, `ß` and `ss`); items equal case aside are merged, not refused. |\n| `StatusNotSettable` | `status` | A tracked contract sent `expired` or `terminated`, or a closed one sent `draft` or `active`: a contract is closed by terminating it and reopened by renewing it. |\n| `CannotReturnToDraft` | `status` | An `active` contract sent `draft`. |\n| `ExpiredNeedsPastEndDate` | `end_date` | New terms with status `expired` and no `end_date` before today. |\n| `TerminatedNeedsEndDate` | `end_date` | New terms with status `terminated` and no `end_date`. |\n| `UnsignableDocument` | — | New terms, or a first link, on a cancelled, declined or expired document. Terms or a link already on one stay editable. |\n| `DocumentIsAmendment` | — | Terms of its own for a document linked as an amendment: its terms are the changes it makes. |\n| `DocumentHasOwnTerms` | — | A link for a document that tracks a contract of its own: a document is a contract or an amendment, never both. |\n| `ParentHasNoTerms` | `parent_document_id` | The parent named has no contract terms, nor amends a contract that has. |\n| `ParentTerminated` | `parent_document_id` | The parent contract is terminated. |\n| `NoTermChanged` | — | An `amendment` that changes no term, also by dropping its last one. A `renewal` or `termination` may change none. |\n| `TermNotAllowed` | the term | A term the relation type cannot change: a `renewal` changes only `end_date` and `value`, a `termination` only `end_date`. |\n| `AmendmentApplied` | — | The amendment applied when its document was signed and can no longer change. |\n| `TermOrEndDateRequired` | — | A renewal sends neither `term` nor `end_date`. |\n| `TermMismatch` | `term` | Not the contract's current term: the renewal already happened. |\n| `ContractTerminated` | — | A renewal of a terminated contract. |\n| `EndDateRequired` | `end_date` | A renewal by the term, or a `renewal` link without `end_date`, of a contract without an end date. |\n| `EndDateNotAfterCurrent` | `end_date` | A renewal, or a `renewal` link, to a date not after the current end date. |\n| `AlreadyTerminated` | — | A termination of a contract already terminated. |\n\nA body that is not valid JSON is refused before it reaches these endpoints, with the platform's `400` and no `errors`. A link is also checked against what applying it today would give the parent, so a delta the contract would refuse comes back with the contract's own codes.",
   "content": {
     "application/json": {
       "schema": {
@@ -5764,7 +6390,7 @@ Responses:
 
 ```json
 {
-  "description": "The workspace's plan lacks the Envelopes feature, a signer's method or embedded signing, or, for a `reminder` sent, automatic reminders (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.",
+  "description": "The workspace's plan lacks the Envelopes feature, a signer's method or embedded signing, for an `allow_handoff` sent, that option, or, for a `reminder` sent, automatic reminders (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.",
   "content": {
     "application/json": {
       "schema": {
@@ -5820,6 +6446,43 @@ Responses:
               "message": {
                 "type": "string",
                 "example": "You are not allowed to perform this action."
+              }
+            },
+            "type": "object"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### `responses/IdempotencyKeyInUse`
+
+```json
+{
+  "description": "Another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`): try again in a moment.",
+  "content": {
+    "application/json": {
+      "schema": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorEnvelope"
+          },
+          {
+            "properties": {
+              "status": {
+                "type": "integer",
+                "example": 409
+              },
+              "message": {
+                "type": "string",
+                "example": "A request with this Idempotency-Key is still running; try again in a moment."
+              },
+              "code": {
+                "type": "string",
+                "example": "IdempotencyKeyInUse"
               }
             },
             "type": "object"
@@ -6276,7 +6939,7 @@ Responses:
         "null"
       ],
       "format": "email",
-      "example": "signer4@example.invalid"
+      "example": "sender@example.com"
     },
     "method": {
       "type": "string",
@@ -6309,7 +6972,7 @@ Responses:
     "copy_receivers": {
       "type": "array",
       "items": {
-        "type": "object"
+        "$ref": "#/components/schemas/Signer"
       }
     },
     "items": {
@@ -6322,11 +6985,25 @@ Responses:
       "$ref": "#/components/schemas/AssignmentSummary"
     },
     "signing_urls": {
-      "description": "Left out for a read-only member.",
+      "description": "Left out for a read-only member and in what a signer reads.",
       "type": "array",
       "items": {
         "$ref": "#/components/schemas/SigningUrl"
       }
+    },
+    "hide_signers": {
+      "description": "Only on an assignment sent with `hide_signers`: its signers are hidden from each other. A signer's code then reads only their own entries in `signers`, `copy_receivers` and `summary.signers`.",
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "hide_signer_count": {
+      "description": "Only on an assignment sent with `hide_signer_count`: a signer's code reads a `summary` that counts only them and a `step` of 1.",
+      "type": "boolean",
+      "enum": [
+        true
+      ]
     }
   },
   "type": "object"
@@ -6352,21 +7029,40 @@ Responses:
       ]
     },
     "signer": {
-      "description": "Signer responsible for this item.",
-      "type": "object"
+      "description": "Signer responsible for this item; `null` once their contact is deleted.",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/Signer"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "field": {
-      "description": "Field definition associated with the item.",
+      "description": "Field definition associated with the item, with the name and required flag the document was sent with (`field_name` and `field_required` on Create assignment), when it was.",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/Field"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "field_name": {
+      "description": "The name this document gave the field, already in `field.name`; `null` when it has the field's own name.",
       "type": [
-        "object",
+        "string",
         "null"
       ]
     },
     "display_settings": {
-      "description": "Rendering metadata for the item. Collect items use the DisplaySettings schema; virtual and legacy items may return an empty or non-object value."
+      "$ref": "#/components/schemas/StoredDisplaySettings"
     },
     "value": {
-      "description": "Captured value when completed; `null` until then."
+      "$ref": "#/components/schemas/FieldValue",
+      "description": "Captured value when completed, as the signer's page sent it; `null` until then. Text for most fields, a boolean for a `checkbox`; a number stays one when sent as one, and only a `signature` or `initial` can hold a list or an object. A signature date the API fills in is its text, and a `virtual` signature reads `SIGNED`."
     },
     "completed": {
       "type": "boolean"
@@ -6476,7 +7172,21 @@ Responses:
     "signers": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Signer"
+          },
+          {
+            "properties": {
+              "completed": {
+                "description": "Whether the signer has finished signing.",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        ]
       }
     }
   },
@@ -6717,10 +7427,42 @@ Responses:
     },
     "artifacts": {
       "description": "Artifact download URLs keyed by name. Always `original`, plus `thumbnail` once one exists. A certificated document also carries `certificated`, `certificate-page` and `bundle`, and `pades` when it was signed with a digital certificate — the PAdES version holds the signers' ICP-Brasil signatures, which certification flattens out of the certificated PDF.",
-      "type": "object",
-      "example": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      }
+      "required": [
+        "original"
+      ],
+      "properties": {
+        "original": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
+        },
+        "thumbnail": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/thumbnail"
+        },
+        "certificated": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/download/certificated"
+        },
+        "certificate-page": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/download/certificate-page"
+        },
+        "pades": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/download/pades"
+        },
+        "bundle": {
+          "type": "string",
+          "format": "uri",
+          "example": "https://api.assinafy.com.br/v1/documents/doc1/download/bundle"
+        }
+      },
+      "type": "object"
     },
     "is_closed": {
       "type": "boolean",
@@ -6736,7 +7478,7 @@ Responses:
         "string",
         "null"
       ],
-      "example": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f"
+      "example": "A3F1C9E07B2D4E8F9A6C5B1D0E7F3A2C9B8D4E6FA1B2C3D4E5F60718293A4B5C"
     },
     "verification_url": {
       "description": "The public verification page for this document. `null` until the document is `certificated`.",
@@ -6745,7 +7487,7 @@ Responses:
         "null"
       ],
       "format": "uri",
-      "example": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f"
+      "example": "https://www.assinafy.com.br/verificador/A3F1C9E07B2D4E8F9A6C5B1D0E7F3A2C9B8D4E6FA1B2C3D4E5F60718293A4B5C"
     },
     "decline_reason": {
       "type": [
@@ -6788,7 +7530,7 @@ Responses:
       }
     },
     "assignment": {
-      "description": "The document's assignment, or `null` before one is created. The server decides when it is included, whatever `expand` the request sends: the document list, `GET /v1/documents/{documentId}`, the signer's document list and document creation from a template always include it; `/documents/search` and the upload response never do. Only the rename response follows `?expand=assignment`.",
+      "description": "The document's assignment, or `null` before one is created. The server decides when it is included, whatever `expand` the request sends: the document list, `GET /v1/documents/{documentId}`, the signer's document list and document creation from a template always include it; `/documents/search` and the upload response never do. Only the rename, cancel and team-move responses follow `?expand=assignment`.",
       "oneOf": [
         {
           "$ref": "#/components/schemas/Assignment"
@@ -6969,7 +7711,7 @@ Responses:
       "example": 30
     },
     "term": {
-      "description": "Steps on every renewal, starting at 1.",
+      "description": "Starts at 1; steps on every renewal, and when `end_date` is set for the first time on stored terms or moved later, except by a termination.",
       "type": "integer",
       "example": 1
     },
@@ -6995,7 +7737,7 @@ Responses:
       }
     },
     "external_references": {
-      "description": "IDs outside systems use for this contract, ordered by system and id; `[]` when there are none.",
+      "description": "IDs outside systems use for this contract, ordered by system and id (the answer to a write that sends them lists them in the order sent); `[]` when there are none.",
       "type": "array",
       "items": {
         "required": [
@@ -7020,7 +7762,7 @@ Responses:
       "description": "Only with `expand=document`: the document the terms are tracked on."
     },
     "amendments": {
-      "description": "Only on the contract read and the related read (`GET …/contract`, `GET …/contract/related`), never on the list or on the answer to a write, renewal or termination: the documents that amend, renew or terminate this contract, the applied ones first by `number`, then the pending ones.",
+      "description": "Only on the contract read and the related read (`GET …/contract`, `GET …/contract/related`), never on the list or on the answer to a write, renewal or termination: the documents that amend, renew or terminate this contract, the applied ones first by `number`, then the pending ones. Those of a team the member does not see are left out.",
       "type": "array",
       "items": {
         "$ref": "#/components/schemas/DocumentContractAmendment"
@@ -7130,7 +7872,71 @@ Responses:
       "example": "BRL"
     },
     "terms": {
-      "description": "The delta: only the terms this instrument changes; `null` when it changes none (a termination on the day it is signed).",
+      "description": "The delta: only the terms this instrument changes; `null` when it changes none (a termination on the day it is signed). Each comes back as it was sent, a number or a boolean sent as text too.",
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "currency": {
+          "type": "string"
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "end_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "auto_renew": {
+          "type": [
+            "boolean",
+            "integer",
+            "string"
+          ]
+        },
+        "renewal_term_months": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "notice_period_days": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "counterparty_name": {
+          "type": "string"
+        },
+        "counterparty_taxpayer_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "metadata": {
+          "description": "As sent, a key to remove with `null`; `[]` when the link empties them.",
+          "type": [
+            "object",
+            "array"
+          ],
+          "items": {},
+          "maxItems": 0,
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
       "type": [
         "object",
         "null"
@@ -7159,6 +7965,36 @@ Responses:
           "from": 1,
           "to": 2
         }
+      },
+      "additionalProperties": {
+        "description": "Keyed by the contract's own field.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "to": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "type": "object"
       }
     },
     "applied_at": {
@@ -7187,10 +8023,10 @@ Responses:
 
 ```json
 {
-  "description": "Every attribute is optional and only the ones sent change. `null` clears an attribute, except `auto_renew` (back to `false`) and `currency` (back to `BRL` while a `value` is set); `status` does not accept `null`. A changed `end_date` starts a new `term`.",
+  "description": "Every attribute is optional and only the ones sent change. `null` clears an attribute, except `auto_renew` (back to `false`) and `currency` (back to `BRL` while a `value` is set); `status` does not accept `null`. An `end_date` moved later, or set where there was none, starts a new `term`.",
   "properties": {
     "status": {
-      "description": "On creation any status, so a contract that ended before it was tracked is registered as it ended: `expired` needs an `end_date` in the past, `terminated` its `end_date`; neither is walked by the lifecycle. Afterwards only `draft` or `active` (a contract in force never goes back to `draft`): `expired` and `terminated` are set by the lifecycle and the terminate endpoint; a closed contract is reopened by renewing it.",
+      "description": "On creation any status, so a contract that ended before it was tracked is registered as it ended: `expired` needs an `end_date` in the past, `terminated` its `end_date`; neither is walked by the lifecycle. Afterwards only `draft` or `active` (a contract in force never goes back to `draft`): `expired` and `terminated` are set by the lifecycle and the terminate endpoint; an expired contract is reopened by renewing it or by moving its `end_date` to today or later; a terminated one stays terminated. Left out on creation: `active`.",
       "type": "string",
       "enum": [
         "draft",
@@ -7200,7 +8036,7 @@ Responses:
       ]
     },
     "counterparty_name": {
-      "description": "Emoji are kept; other characters outside the 3-byte range are dropped.",
+      "description": "Emoji are kept.",
       "type": [
         "string",
         "null"
@@ -7249,7 +8085,10 @@ Responses:
     },
     "auto_renew": {
       "description": "Whether the hourly run starts the next term the day after `end_date`, by `renewal_term_months`, instead of expiring the contract.",
-      "type": "boolean"
+      "type": [
+        "boolean",
+        "null"
+      ]
     },
     "renewal_term_months": {
       "description": "How far a renewal by the term moves `end_date`; 12 when unset.",
@@ -7335,7 +8174,10 @@ Responses:
     },
     "updated_at": {
       "description": "Optional precondition: the `updated_at` the client read the contract (or this document's amendment link) with, as the API returned it. If the contract or link changed since, nothing is written and the answer is `409` with `code: ContractChanged`. Not sent, or `null`: the write applies whatever changed meanwhile (last write wins). Compared to the second; a fraction of a second, as a JavaScript date prints it, is read and ignored. New terms and a first link have nothing to have read, so sending one answers `409`; on a pending amendment, send the link's own `updated_at` (the GET on that document).",
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "date-time",
       "example": "2026-10-23T12:00:00Z"
     }
@@ -7456,7 +8298,7 @@ Responses:
                     "string",
                     "null"
                   ],
-                  "example": "signer21@example.invalid"
+                  "example": "ana@example.com"
                 },
                 "whatsapp_phone_number": {
                   "type": [
@@ -7559,6 +8401,11 @@ Responses:
       "type": "string",
       "example": "6f1c2a9e0b"
     },
+    "resource": {
+      "description": "Only when one is created or updated.",
+      "type": "string",
+      "example": "account_embed_origin"
+    },
     "origin": {
       "description": "Exact `scheme://host[:port]`.",
       "type": "string",
@@ -7643,14 +8490,20 @@ Responses:
       "example": "Segue o contrato e seus anexos."
     },
     "max_total_credits": {
-      "description": "Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.",
-      "type": "number",
+      "description": "Optional ceiling on what this request may spend (`null` or left out, none), as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.",
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0,
       "example": 1.5
     },
     "allow_handoff": {
-      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.",
-      "type": "boolean",
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope, each document once. One invitation is charged, by the original channel, at the price in effect then.",
+      "type": [
+        "boolean",
+        "null"
+      ],
       "default": false
     },
     "reminder": {
@@ -7668,6 +8521,22 @@ Responses:
     },
     "require_signature_image": {
       "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**, for every document of the envelope; one added later takes the envelope's. A `DigitalCertificate` signer needs none. `false`, `null` or left out, signing as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
+    "hide_signers": {
+      "description": "Paid plans only (`403`, `PlanRestricted`). `true`: the signers are hidden from each other, as in **Create assignment**, on every document of the envelope; one added later takes the envelope's. Not with a `DigitalCertificate` signer (`400`). `false`, `null` or left out, as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
+    "hide_signer_count": {
+      "description": "Only with `hide_signers: true` (`400` otherwise): the signers are not told how many they are, as in **Create assignment**; a document added later takes the envelope's.",
       "type": [
         "boolean",
         "null"
@@ -7784,7 +8653,7 @@ Responses:
   ],
   "properties": {
     "id": {
-      "description": "A `metadata_ready` document of the workspace with no assignment.",
+      "description": "A `metadata_ready` document of the workspace with no assignment, filed under the same team as the envelope's other documents, or under none as they are (`400` otherwise).",
       "type": "string",
       "minLength": 1,
       "example": "615601fab04c0a3147bb1246"
@@ -7831,6 +8700,23 @@ Responses:
                 },
                 "display_settings": {
                   "$ref": "#/components/schemas/DisplaySettings"
+                },
+                "field_name": {
+                  "description": "The field's name on this document, shown to the signer in place of its definition's, which stays as it is. Its definition's when left out, `null` or blank. Not text, longer than 255 characters (an emoji counts as about 13) or with HTML, `400`. Not used for a `signature`, `initial` or `signatureDate` field.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 255,
+                  "example": "Cargo na empresa"
+                },
+                "field_required": {
+                  "description": "Whether this document needs the field's value, in place of its definition's `is_required`, which stays as it is: `false`, the signer may leave it empty; `true`, they must fill it. Its definition's when left out or `null`; anything else, `400`. Not used for a `signature`, `initial` or `signatureDate` field, always required.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "example": false
                 }
               },
               "type": "object"
@@ -7898,6 +8784,8 @@ Responses:
       "example": "Bad request."
     },
     "data": {
+      "description": "Always `null`.",
+      "maxProperties": 0,
       "type": [
         "object",
         "null"
@@ -7945,6 +8833,112 @@ Responses:
     }
   },
   "type": "object"
+}
+```
+
+### `schemas/Field`
+
+```json
+{
+  "description": "A reusable field definition.",
+  "properties": {
+    "resource": {
+      "description": "Always `field_definition` in single-resource responses; list items carry none.",
+      "type": "string",
+      "example": "field_definition"
+    },
+    "id": {
+      "type": "string",
+      "example": "6152120297080d55bdd13197"
+    },
+    "name": {
+      "type": "string",
+      "example": "Signature"
+    },
+    "type": {
+      "description": "One of the types `GET /v1/field-types` lists, or a built-in one. A `checkbox` takes `true` (ticked) or `false`; a `choice` takes one of its `choices`, exactly. A required `checkbox` must be `true`.",
+      "type": "string",
+      "example": "signature"
+    },
+    "choices": {
+      "description": "A pick-one field's options (type `choice`): 2 to 20 different plain texts of up to 100 characters: no line break or other control character, `<`, `>` or HTML entity (`&amp;`), no space at either end, and only characters Windows-1252 has (the certificate prints them in it). Only a `choice` definition has them. On an assignment's item, the choices offered when the assignment was created: editing the definition changes them for later assignments only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "example": [
+        "Mensal",
+        "Anual"
+      ]
+    },
+    "display": {
+      "description": "How a pick-one (type `choice`) is shown on the signing page: `menu`, a dropdown, or `radio`, one button per choice. Only a `choice` definition has it; on an assignment's item it is the definition's as it is now. The certificate prints the chosen text either way.",
+      "type": "string",
+      "enum": [
+        "menu",
+        "radio"
+      ],
+      "example": "menu"
+    },
+    "regex": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "is_pre_defined": {
+      "type": "boolean"
+    },
+    "is_active": {
+      "description": "Whether the field is offered for new placements: the field list leaves an inactive one out unless `include_inactive` is set. Documents and templates already using an inactive field keep working: its values are still validated and signed.",
+      "type": "boolean"
+    },
+    "is_required": {
+      "type": "boolean"
+    },
+    "is_standard": {
+      "type": "boolean"
+    },
+    "is_read_only": {
+      "type": "boolean"
+    },
+    "is_visible": {
+      "type": "boolean"
+    }
+  },
+  "type": "object"
+}
+```
+
+### `schemas/FieldValue`
+
+```json
+{
+  "description": "What a signer gives a field.",
+  "oneOf": [
+    {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/components/schemas/FieldValue"
+      }
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/FieldValue"
+      }
+    },
+    {
+      "type": "null"
+    }
+  ]
 }
 ```
 
@@ -8069,17 +9063,20 @@ Responses:
       ]
     },
     "code": {
+      "description": "Required for `authorization_code`.",
       "type": "string"
     },
     "redirect_uri": {
+      "description": "Required for `authorization_code`.",
       "type": "string",
       "format": "uri"
     },
     "code_verifier": {
-      "description": "RFC 7636: 43-128 characters from [A-Za-z0-9-._~]. Shorter values are rejected with `invalid_grant`.",
+      "description": "Required for `authorization_code`. RFC 7636: 43-128 characters from [A-Za-z0-9-._~]. Shorter values are rejected with `invalid_grant`.",
       "type": "string"
     },
     "refresh_token": {
+      "description": "Required for `refresh_token`.",
       "type": "string"
     },
     "client_id": {
@@ -8095,7 +9092,7 @@ Responses:
       "format": "uri"
     },
     "subject_token": {
-      "description": "Token-exchange grant only. The front-end resource's access token being traded in. Must be a live, original (never itself exchanged) token minted for a resource this server issues tokens for, other than this API's own audience.",
+      "description": "Token-exchange grant only. Required. The front-end resource's access token being traded in. Must be a live, original (never itself exchanged) token minted for a resource this server issues tokens for, other than this API's own audience.",
       "type": "string"
     },
     "subject_token_type": {
@@ -8223,7 +9220,7 @@ Responses:
         "null"
       ],
       "format": "email",
-      "example": "signer1@example.invalid"
+      "example": "ana@example.invalid"
     },
     "whatsapp_phone_number": {
       "description": "E.164 format; normalized on save. A number written with `+` is read with the country code it names first, and as Brazilian if it isn't valid there; one without `+` is read as a Brazilian area code and number first.",
@@ -8278,7 +9275,7 @@ Responses:
         "string",
         "null"
       ],
-      "example": "https://app.assinafy.com.br/sign/doc1?email=signer7%40example.invalid"
+      "example": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com"
     },
     "embedded": {
       "description": "Whether the signer was marked `embedded` when the assignment was created.",
@@ -8287,6 +9284,67 @@ Responses:
     }
   },
   "type": "object"
+}
+```
+
+### `schemas/StoredDisplaySettings`
+
+```json
+{
+  "description": "Where the field sits on the page, as it was sent: a DisplaySettings object, whose numbers come back as text when they were sent as text. Empty (`[]`, an empty text or `null`) for an item with no place on a page, as in a `virtual` assignment.",
+  "properties": {
+    "left": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "example": 69
+    },
+    "top": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "example": 282
+    },
+    "width": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "example": 421
+    },
+    "height": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "example": 45.86
+    },
+    "fontFamily": {
+      "type": "string",
+      "example": "Arial"
+    },
+    "fontSize": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "example": 22
+    },
+    "backgroundColor": {
+      "type": "string",
+      "example": "#D5EBFF"
+    }
+  },
+  "type": [
+    "object",
+    "array",
+    "string",
+    "null"
+  ],
+  "items": {},
+  "maxItems": 0
 }
 ```
 
@@ -8317,7 +9375,7 @@ Responses:
       "example": "template.pdf"
     },
     "document_name": {
-      "description": "The uploaded file's name, which Update template can change. It does not name the documents created from the template: they take the `name` sent to Create from template, or the template's `name`.",
+      "description": "The uploaded file's name. It does not name the documents created from the template: they take the `name` sent to Create from template, or the template's `name`.",
       "type": [
         "string",
         "null"
@@ -8378,7 +9436,7 @@ Responses:
       }
     },
     "default_document_tags": {
-      "description": "Applied to documents created from this template; only returned by the single-template endpoint.",
+      "description": "Applied to documents created from this template. Always on **Get template**; the other routes return them only with `expand=default_document_tags`.",
       "type": "array",
       "items": {
         "properties": {
@@ -8433,7 +9491,7 @@ Responses:
       "type": "string"
     },
     "display_settings": {
-      "description": "Rendering metadata for the placement."
+      "$ref": "#/components/schemas/StoredDisplaySettings"
     },
     "created_at": {
       "type": "string",
@@ -8490,12 +9548,23 @@ Responses:
     "id": {
       "type": "string"
     },
-    "name": {
+    "resource": {
+      "description": "Only when a role is created or updated.",
       "type": "string",
-      "example": "Editor"
+      "example": "template_role"
+    },
+    "name": {
+      "description": "The `Editor` role is named `TemplateEditor`.",
+      "type": "string",
+      "example": "TemplateEditor"
     },
     "assignment_type": {
       "type": "string",
+      "enum": [
+        "Editor",
+        "Signer",
+        "CopyReceiver"
+      ],
       "example": "Editor"
     },
     "created_at": {
@@ -8536,16 +9605,22 @@ Responses:
       "example": "ERP"
     },
     "url": {
-      "description": "URL that receives the events; `https` is required for a new or changed URL.",
-      "type": "string",
+      "description": "URL that receives the events; `https` is required for a new or changed URL. `null` on an endpoint switched off before it was ever set up.",
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "uri",
       "example": "https://example.com/webhooks/assinafy"
     },
     "email": {
-      "description": "Contact email for delivery-failure notices.",
-      "type": "string",
+      "description": "Contact email for delivery-failure notices; `null` as `url`.",
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "email",
-      "example": "signer3@example.invalid"
+      "example": "ops@example.com"
     },
     "events": {
       "description": "Event types delivered to this endpoint (see **List webhook event types**).",
@@ -8564,7 +9639,7 @@ Responses:
       "example": true
     },
     "is_held": {
-      "description": "Whether deliveries are paused after 10 failures in a row: we probe the endpoint on a growing schedule and deliver what it missed when it answers (see **Delivery contract**). Sending `url` for an active endpoint, or `is_active: true`, lifts the pause and queues the events it missed oldest first.",
+      "description": "Whether deliveries are paused after 10 failures in a row: we probe the endpoint on a growing schedule and, while it is active, deliver what it missed when it answers (see **Delivery contract**). Sending `url` for an active endpoint, or `is_active: true`, lifts the pause and queues the events it missed oldest first.",
       "type": "boolean",
       "example": false
     },
@@ -8880,7 +9955,7 @@ Responses from the app: `200` with `{ "outcome": "synced" | "ignored" | "failed"
 
 ## Error behavior in the app
 
-A successful estimate does not reserve the daily free-plan email quota. HTTP 429 with `FreePlanEmailLimit` maps to `EMAIL_LIMIT_REACHED`. The app records a definite refusal on each claimed PDF and does not retry. Other 429 responses map to `RATE_LIMITED`.
+A successful estimate does not reserve the daily free-plan email quota. HTTP 429 with `FreePlanEmailLimit` (no room left now) or `FreePlanEmailLimitExceeded` (more invitations than the whole daily limit) maps to `EMAIL_LIMIT_REACHED`. The app records a definite refusal on each claimed PDF and does not retry. Other 429 responses map to `RATE_LIMITED`.
 
 A 409 carrying `code: "CreditCeilingExceeded"` is a definite refusal before charging and maps to `COST_CHANGED`. Other billable 409s, including `IdempotencyKeyInUse`, remain `UNCERTAIN`. A 403 `InsufficientScope` maps to `INSUFFICIENT_SCOPE` even when an intermediary drops `WWW-Authenticate`; the challenge supplies the missing scope when present. No raw refusal body is returned or stored.
 
@@ -8890,6 +9965,6 @@ Timeouts, network failures, 5xx and HTTP 408 are `PROVIDER_UNAVAILABLE` for read
 
 A document that Assinafy reports as `failed` after confirmed sending or assignment remains `UNKNOWN` with `DOCUMENT_PROCESSING_FAILED` and continues polling; it may later become `certificated`. A definite unsent failure remains `FAILED`. Existing records with send evidence and no recorded local error receive the same recovery behavior. Neither recovery path makes an assigned document eligible for draft deletion.
 
-Contract reads treat HTTP 404 as absent terms. Contract routes map a stale local revision or HTTP 409 to `CONTRACT_CHANGED`, and a 403 without the insufficient-scope code or challenge to `CONTRACT_UNAVAILABLE`. Contract mutations disable SDK retries. A lost, timed-out, server-error or malformed success response becomes `CONTRACT_UNCERTAIN`; the member must refresh before continuing. `updated_at` and the renewal `term` remain the original preconditions, so refreshing does not replay the mutation. Other definitive rejections retain the shared error mapping above.
+Contract reads treat HTTP 404 with `NoContractTerms` as absent terms. A 404 without that code becomes `NOT_FOUND` and keeps the stored terms. Contract routes map a stale local revision or HTTP 409 to `CONTRACT_CHANGED`, and a 403 without the insufficient-scope code or challenge to `CONTRACT_UNAVAILABLE`. Contract mutations disable SDK retries. A lost, timed-out, server-error or malformed success response becomes `CONTRACT_UNCERTAIN`; the member must refresh before continuing. `updated_at` and the renewal `term` remain the original preconditions, so refreshing does not replay the mutation. Other definitive rejections retain the shared error mapping above.
 
 The app's member POST routes expose the `{ ok, ... }` envelope described in [SETUP.md](../SETUP.md#request-flow), with HTTP 200. They do not expose the provider's raw response body. Member-visible messages are selected in Brazilian Portuguese by `get-error-message.util.ts`; persistent status-only messages are selected by `get-status-hints.util.ts`.

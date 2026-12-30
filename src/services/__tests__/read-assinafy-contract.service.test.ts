@@ -21,12 +21,12 @@ describe('readAssinafyContract', () => {
   });
 
   it('returns no contract when the provider reports no terms', async () => {
-    get.mockRejectedValue(new ApiError('No contract terms', 404));
+    get.mockRejectedValue(ApiError.fromResponse(404, { status: 404, code: 'NoContractTerms' }));
 
     await expect(readAssinafyContract(client, 'doc-1')).resolves.toBeNull();
   });
 
-  it.each([new ApiError('Plan restricted', 403), new ApiError('Server error', 500), new TypeError('Malformed response')])(
+  it.each([new ApiError('Document not found', 404), new ApiError('Plan restricted', 403), new ApiError('Server error', 500), new TypeError('Malformed response')])(
     'does not treat a provider or parsing failure as missing contract terms (%s)', async (error) => {
       get.mockRejectedValue(error);
 

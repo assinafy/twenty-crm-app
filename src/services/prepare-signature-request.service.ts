@@ -83,7 +83,7 @@ export const prepareSignatureRequest = async (
   }
 
   if (source.additionalAttachmentIds) {
-    const resolved = await selectSendCredential(ctx);
+    const resolved = credential ?? (await selectSendCredential(ctx));
     const ids: string[] = [];
     for (const attachmentId of [source.attachmentId, ...source.additionalAttachmentIds]) {
       const { pdf, name } = await readAttachmentPdf(ctx, record, attachmentId);

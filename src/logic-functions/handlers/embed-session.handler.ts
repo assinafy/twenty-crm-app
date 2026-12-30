@@ -5,7 +5,9 @@ import { resolveCredentialAccount } from 'src/assinafy-client/resolve-credential
 import { requireAssinafyDocument } from 'src/data/require-assinafy-document';
 import { type MemberHandlerContext } from 'src/types/member-handler-context';
 import { AppFailure } from 'src/utils/app-failure.util';
+import { errorName } from 'src/utils/error-name.util';
 import { isAssinafyId } from 'src/utils/is-assinafy-id.util';
+import { toAppError } from 'src/utils/to-app-error.util';
 
 const unavailable = () => new AppFailure('EMBED_UNAVAILABLE', 'A assinatura incorporada não está disponível para este membro.');
 
@@ -54,7 +56,10 @@ export const embedSessionHandler = async (
     if (!/^https:\/\/app\.assinafy\.com\.br\/embed\/[A-Za-z0-9_-]+$/.test(session.url) ||
       !(Date.parse(session.expires_at) > ctx.now().getTime())) throw unavailable();
     return { url: page + '#' + session.url.split('/').at(-1), expiresAt: session.expires_at };
-  } catch {
+  } catch (error) {
+    if (!(error instanceof AppFailure)) {
+      console.warn('[assinafy] embed session failed', { code: toAppError(error, 'read').code, name: errorName(error) });
+    }
     throw unavailable();
   }
 };

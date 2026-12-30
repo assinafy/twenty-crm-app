@@ -19,7 +19,7 @@ describe('createAssinafyDocument', () => {
       createAssinafyDocument: { id: 'record-1', ...data, updatedAt: '2026-01-02T00:00:00.000Z' },
     });
 
-    const record = await createAssinafyDocument(core, data);
+    const record = await createAssinafyDocument(core, data, core);
 
     expect(mutation).toHaveBeenCalledWith({
       createAssinafyDocument: { __args: { data }, ...ASSINAFY_DOCUMENT_SELECTION },
@@ -30,7 +30,7 @@ describe('createAssinafyDocument', () => {
   it('fails when Twenty returns no record', async () => {
     const { core } = fakeCore({ createAssinafyDocument: null });
 
-    await expect(createAssinafyDocument(core, data)).rejects.toMatchObject(
+    await expect(createAssinafyDocument(core, data, core)).rejects.toMatchObject(
       new AppFailure('INTERNAL', 'O Twenty não retornou o documento criado.'),
     );
   });
@@ -40,7 +40,7 @@ describe('createAssinafyDocument', () => {
     const duplicate = new Error('A duplicate entry was detected: unique constraint x was violated');
     mutation.mockRejectedValue(duplicate);
 
-    await expect(createAssinafyDocument(core, data)).rejects.toBe(duplicate);
+    await expect(createAssinafyDocument(core, data, core)).rejects.toBe(duplicate);
   });
 
   it('creates only editable fields as the member, claims as the app, then checks access to the final record', async () => {

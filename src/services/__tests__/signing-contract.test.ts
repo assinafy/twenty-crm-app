@@ -61,7 +61,7 @@ describe.each(CREDENTIALS)('signing contract with $kind', (credential) => {
     const ordered = verificationMethod === 'DigitalCertificate' ? { step: 1 } : {};
     expect(requests.filter(({ url }) => url.endsWith('/estimate-cost')).map(({ body }) => body.signers)).toEqual([
       [{ ...channelPayload, ...ordered, ...embedded }],
-      [{ role_id: 'role-1', ...channelPayload, ...ordered }],
+      [{ role_id: 'role-1', ...channelPayload, ...ordered, ...embedded }],
     ]);
     expect(requests.find(({ url }) => url === '/documents/document-1/assignments')?.body).toEqual({
       method: 'virtual', max_total_credits: 1.35, signers: [{ id: 'signer-1', ...channelPayload, ...ordered, ...embedded }],

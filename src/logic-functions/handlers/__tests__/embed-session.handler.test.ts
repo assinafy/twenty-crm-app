@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { ApiError } from '@assinafy/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildContext } from 'src/__tests__/fixtures/build-context';
@@ -101,6 +102,16 @@ describe('embedded signing', () => {
       await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
     }
     expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('logs the code of a provider failure, and nothing for its own refusals', async () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+    listOrigins.mockResolvedValueOnce([]);
+    await run();
+    expect(warn).not.toHaveBeenCalled();
+    createSession.mockRejectedValue(ApiError.fromResponse(429, { status: 429, message: 'ana@example.invalid' }));
+    await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'EMBED_UNAVAILABLE' } });
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[assinafy] embed session failed', { code: 'RATE_LIMITED', name: 'ApiError' });
   });
 
   it('never sends a session URL from another origin to the browser', async () => {

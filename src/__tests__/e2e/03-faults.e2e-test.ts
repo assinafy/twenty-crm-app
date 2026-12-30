@@ -43,6 +43,7 @@ describe('Assinafy failures', () => {
     [403, 'FreePlanSignerLimit', 'SIGNER_LIMIT_REACHED'],
     [403, 'PlanRestricted', 'PLAN_RESTRICTED'],
     [429, 'FreePlanEmailLimit', 'EMAIL_LIMIT_REACHED'],
+    [429, 'FreePlanEmailLimitExceeded', 'EMAIL_LIMIT_REACHED'],
   ] as const)('HTTP %i %s records %s without replaying the invitation', async (status, code, expected) => {
     const request = pdfRequest(crm, 'Limite E2E');
     const prepared = await prepare(token, request);

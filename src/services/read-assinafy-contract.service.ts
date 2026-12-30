@@ -7,7 +7,8 @@ export const readAssinafyContract = async (client: AssinafyClient, documentId: s
   try {
     return toContractSummary(await client.contracts.get(documentId), documentId);
   } catch (error) {
-    if (error instanceof ApiError && error.statusCode === 404) return null;
+    // A 404 without this code means the credential cannot see the document, which says nothing about its terms.
+    if (error instanceof ApiError && error.statusCode === 404 && error.code === 'NoContractTerms') return null;
     throw error;
   }
 };

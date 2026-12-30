@@ -25,7 +25,7 @@ export const createAssinafyDocument = async (
     companyId?: string | null;
     opportunityId?: string | null;
   },
-  appCore: CoreApiClient = core,
+  appCore: CoreApiClient,
 ): Promise<AssinafyDocumentRecord> => {
   const { createAssinafyDocument: node } = await core.mutation({
     createAssinafyDocument: {

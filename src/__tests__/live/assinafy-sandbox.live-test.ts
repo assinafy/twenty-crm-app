@@ -553,7 +553,7 @@ describe('Assinafy sandbox (live)', () => {
       assinafyDocumentId: documentId,
       assinafyAccountId: resolved.accountId,
       sentAt: new Date().toISOString(),
-    });
+    }, ctx.appCore);
 
     const synced = await syncAssinafyDocument(ctx, record, resolved);
     const details = await resolved.client.documents.details(documentId);

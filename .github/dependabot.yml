@@ -26,6 +26,10 @@ updates:
       - dependency-name: '@types/node'
         update-types:
           - version-update:semver-major
+      # The Twenty CLI builds with the compiler API that TypeScript 7 no longer exposes.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
     groups:
       # twenty, twenty-sdk, twenty-client-sdk and twenty-ui are released together and must stay on the same version.
       twenty:

@@ -11,7 +11,7 @@ import { requireRoleId } from 'src/utils/require-role-id.util';
 import { toAppError } from 'src/utils/to-app-error.util';
 
 const toTemplateCostSigners = (signers: SignerInput[], sequential: boolean): ITemplateCostSigner[] =>
-  buildEstimateSigners(signers, sequential).map(({ role_id, embedded: _embedded, ...channel }) => ({
+  buildEstimateSigners(signers, sequential).map(({ role_id, ...channel }) => ({
     role_id: requireRoleId(role_id),
     ...channel,
   }));

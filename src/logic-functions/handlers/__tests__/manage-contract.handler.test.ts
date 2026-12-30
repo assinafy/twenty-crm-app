@@ -74,10 +74,19 @@ describe('manageContractHandler', () => {
   });
 
   it('represents missing tracked terms as null, then creates only with a null revision', async () => {
-    contracts.get.mockRejectedValue(new ApiError('missing', 404));
+    contracts.get.mockRejectedValue(ApiError.fromResponse(404, { status: 404, code: 'NoContractTerms' }));
     await expect(manageContractHandler(get, ctx())).resolves.toEqual({ contract: null });
     await manageContractHandler({ ...set, updatedAt: null }, ctx());
     expect(contracts.set).toHaveBeenCalledWith('doc-1', CONTRACT_TERMS);
+  });
+
+  it('reports a document the connection cannot see without clearing its stored terms', async () => {
+    contracts.get.mockRejectedValue(new ApiError('Document not found', 404));
+    for (const input of [get, { ...set, updatedAt: null }]) {
+      await expect(manageContractHandler(input, ctx())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    }
+    expect(storeContractSummary).not.toHaveBeenCalled();
+    expect(contracts.set).not.toHaveBeenCalled();
   });
 
   it.each([set, renew, terminate])('refuses stale versions before changing anything: $action', async (input) => {

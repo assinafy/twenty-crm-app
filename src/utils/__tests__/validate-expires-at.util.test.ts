@@ -53,6 +53,13 @@ describe('validateExpiresAt', () => {
     );
   });
 
+  it('accepts the latest deadline Assinafy supports and nothing after it', () => {
+    expect(validateExpiresAt('2106-02-07T06:28:15Z', now, 60)).toBe('2106-02-07T06:28:15.000Z');
+    expect(() => validateExpiresAt('2106-02-07T06:28:16Z', now, null)).toThrow(
+      invalid({ field: 'expiresAt', reason: 'too_late' }),
+    );
+  });
+
   it('rejects non-strings', () => {
     expect(() => validateExpiresAt(1_790_000_000_000, now, 60)).toThrow(
       invalid({ field: 'expiresAt', reason: 'type' }),
